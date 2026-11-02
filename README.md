@@ -1,1 +1,29 @@
-# CPE342-Hackathon
+# CPE342 Player Intelligence System
+
+โครงงาน Machine Learning สำหรับ CPE342 แบ่งเป็น 5 งานย่อย ดูสรุปโจทย์ภาษาไทยได้ที่ [doc/PROJECT_GUIDE_TH.md](doc/PROJECT_GUIDE_TH.md)
+
+## โครงสร้าง
+
+```text
+doc/                         คู่มือและเอกสารประกอบ
+data/
+  sample_submission.csv      แม่แบบส่ง Kaggle (สำเนาต้นฉบับ)
+  task1/data/raw/             ข้อมูลดิบ Task 1
+  task2/data/raw/             ข้อมูลดิบ Task 2
+  task3/data/raw/             ข้อมูลดิบ Task 3
+  task4/data/raw/             ข้อมูลดิบ Task 4
+  task5/data/raw/             ข้อมูลดิบ Task 5
+src/task1/ ... src/task5/    โค้ดแยกตาม Task
+notebooks/task1/ ...         Notebook แยกตาม Task
+submissions/                 ผลทำนายและไฟล์ที่เตรียมส่ง
+```
+
+ข้อมูลดิบที่ดาวน์โหลดมาเก็บใน `data/<task>/data/raw/` และไม่ควรเขียนทับ แนะนำเก็บข้อมูลขนาดใหญ่ไว้ในเครื่องและไม่ commit เข้า Git เพื่อให้ repository ใช้ง่าย; สมาชิกให้ดาวน์โหลดจาก Kaggle/แหล่งที่รายวิชาอนุญาต หากทีมตั้งใจให้ Git จัดการข้อมูล ให้ตกลงใช้ Git LFS ก่อนเพิ่มไฟล์
+
+## เตรียมพื้นที่ทำงาน
+
+```powershell
+New-Item -ItemType Directory -Force src/task1,src/task2,src/task3,src/task4,src/task5,notebooks/task1,notebooks/task2,notebooks/task3,notebooks/task4,notebooks/task5,submissions
+```
+
+เพิ่มโค้ด train, evaluate และ predict ในโฟลเดอร์ Task ที่เกี่ยวข้อง อธิบายวิธีติดตั้งและรันใน README ของ Task ก่อนรวมงาน ห้ามใช้ Test ฝึกโมเดลตามกติกาโครงงาน และควรตรวจคำชี้แจงล่าสุดสำหรับ Task 5
