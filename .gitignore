@@ -1,0 +1,13 @@
+# Downloaded datasets and model outputs are local artifacts, not source code.
+data/**/data/raw/**
+data/**/data/processed/**
+data/**/outputs/**
+data/**/models/**
+data/sample_submission.csv
+
+# Python and notebook artifacts
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
