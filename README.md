@@ -15,7 +15,6 @@ data/
   task3/data/raw/             ข้อมูลดิบ Task 3
   task4/data/raw/             ข้อมูลดิบ Task 4
   task5/data/raw/             ข้อมูลดิบ Task 5
-src/task1/ ... src/task5/    โค้ดแยกตาม Task
 notebooks/task1/ ...         Notebook แยกตาม Task
 submissions/
   sample_submission.csv      แม่แบบที่ Actions ใช้เป็นฐาน
@@ -31,4 +30,4 @@ submissions/
 New-Item -ItemType Directory -Force src/task1,src/task2,src/task3,src/task4,src/task5,notebooks/task1,notebooks/task2,notebooks/task3,notebooks/task4,notebooks/task5,submissions
 ```
 
-เพิ่มโค้ด train, evaluate และ predict ในโฟลเดอร์ Task ที่เกี่ยวข้อง อธิบายวิธีติดตั้งและรันใน README ของ Task ก่อนรวมงาน ห้ามใช้ Test ฝึกโมเดลตามกติกาโครงงาน และควรตรวจคำชี้แจงล่าสุดสำหรับ Task 5
+ทำ EDA, train, evaluate และ predict ใน Notebook ของ Task ที่เกี่ยวข้อง โดยให้ Notebook บันทึก prediction ตามรูปแบบใน [คู่มือ submissions](submissions/README.md) ห้ามใช้ Test ฝึกโมเดลตามกติกาโครงงาน และควรตรวจคำชี้แจงล่าสุดสำหรับ Task 5
