@@ -2,6 +2,8 @@
 
 โครงงาน Machine Learning สำหรับ CPE342 แบ่งเป็น 5 งานย่อย ดูสรุปโจทย์ภาษาไทยได้ที่ [doc/PROJECT_GUIDE_TH.md](doc/PROJECT_GUIDE_TH.md)
 
+วิธีส่งผลทำนายราย Task และการรวมไฟล์ Kaggle อัตโนมัติอยู่ที่ [submissions/README.md](submissions/README.md)
+
 ## โครงสร้าง
 
 ```text
@@ -15,7 +17,10 @@ data/
   task5/data/raw/             ข้อมูลดิบ Task 5
 src/task1/ ... src/task5/    โค้ดแยกตาม Task
 notebooks/task1/ ...         Notebook แยกตาม Task
-submissions/                 ผลทำนายและไฟล์ที่เตรียมส่ง
+submissions/
+  sample_submission.csv      แม่แบบที่ Actions ใช้เป็นฐาน
+  predictions/task1.csv      prediction ของแต่ละ Task (task2–task5 เช่นเดียวกัน)
+  output/submission.csv      ไฟล์รวมที่ Actions สร้างให้
 ```
 
 ข้อมูลดิบที่ดาวน์โหลดมาเก็บใน `data/<task>/data/raw/` และไม่ควรเขียนทับ แนะนำเก็บข้อมูลขนาดใหญ่ไว้ในเครื่องและไม่ commit เข้า Git เพื่อให้ repository ใช้ง่าย; สมาชิกให้ดาวน์โหลดจาก Kaggle/แหล่งที่รายวิชาอนุญาต หากทีมตั้งใจให้ Git จัดการข้อมูล ให้ตกลงใช้ Git LFS ก่อนเพิ่มไฟล์
