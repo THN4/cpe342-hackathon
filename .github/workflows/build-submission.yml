@@ -28,10 +28,10 @@ jobs:
         id: assemble
         run: python scripts/build_submission.py --fill-missing
 
-      - name: Upload Kaggle submission artifact
+      - name: Upload versioned Kaggle submission artifact
         uses: actions/upload-artifact@v4
         with:
-          name: kaggle-submission
-          path: submissions/output/submission.csv
+          name: kaggle-submission-${{ github.run_number }}
+          path: submissions/output/history/submission_*.csv
           if-no-files-found: error
           retention-days: 14

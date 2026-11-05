@@ -19,7 +19,7 @@ notebooks/task1/ ...         Notebook แยกตาม Task
 submissions/
   sample_submission.csv      แม่แบบที่ Actions ใช้เป็นฐาน
   predictions/task1.csv      prediction ของแต่ละ Task (task2–task5 เช่นเดียวกัน)
-  output/submission.csv      ไฟล์รวมที่ Actions สร้างให้
+  output/history/            ไฟล์ submission แบบ timestamp แยกตามรอบ
 ```
 
 ข้อมูลดิบที่ดาวน์โหลดมาเก็บใน `data/<task>/data/raw/` และไม่ควรเขียนทับ แนะนำเก็บข้อมูลขนาดใหญ่ไว้ในเครื่องและไม่ commit เข้า Git เพื่อให้ repository ใช้ง่าย; สมาชิกให้ดาวน์โหลดจาก Kaggle/แหล่งที่รายวิชาอนุญาต หากทีมตั้งใจให้ Git จัดการข้อมูล ให้ตกลงใช้ Git LFS ก่อนเพิ่มไฟล์
