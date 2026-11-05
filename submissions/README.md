@@ -38,28 +38,36 @@ ANS00002,1
 2. ตรวจว่ามี `id` และคอลัมน์ Task ถูกชื่อ จำนวนแถวเท่ากับแม่แบบ และ ID ไม่ซ้ำ/ไม่หาย
 3. Commit เฉพาะไฟล์ Task ตัวเอง พร้อมโค้ดที่จำเป็น
 4. เปิด Pull Request เข้า `develop` แล้วให้ Actions ตรวจไฟล์
-5. เมื่อมีผลครบ 5 Task และ merge เข้า `develop` แล้ว workflow จะรวมเป็น artifact ชื่อ `kaggle-submission` ให้ดาวน์โหลด
+5. เมื่อ merge เข้า `develop` แล้ว workflow จะรวมเป็น artifact ชื่อ `kaggle-submission` ให้ดาวน์โหลด หาก Task ใดไม่มีไฟล์หรือมี ID ขาด workflow จะเติมค่า baseline ตามตารางด้านล่างเพื่อให้ได้ไฟล์ครบทุกคอลัมน์
 6. ตรวจไฟล์ `submission.csv` ที่ดาวน์โหลด แล้วอัปโหลด Kaggle ด้วยตนเอง
 
-ถ้า Task อื่นยังไม่พร้อม Pull Request ยังรวมเข้า `develop` ได้ แต่ workflow รวมไฟล์จะหยุดพร้อมบอกว่าไฟล์ Task ใดขาด ไฟล์แต่ละ Task เป็นคนละ path จึงลดโอกาสชนกัน
+Task อื่นยังไม่พร้อมก็สามารถสร้าง submission เพื่อทดลองส่ง Task ที่มีได้ ไฟล์ Task อื่นที่ถูกเติมเป็นเพียง placeholder และคะแนนของงานเหล่านั้นจะไม่สะท้อนผลโมเดล
 
 ## Workflow ตรวจและรวม
 
-`scripts/build_submission.py` อ่านแม่แบบและ prediction CSV ทั้ง 5 ไฟล์ ตรวจ schema, ID ที่หาย/ซ้ำ/เกิน, ค่า prediction และรวมด้วย ID ก่อนเขียน:
+`scripts/build_submission.py --fill-missing` อ่านแม่แบบและ prediction CSV ตรวจ schema, ID ซ้ำ/เกิน, ค่า prediction และเติมแถว/Task ที่ขาดด้วยค่าเริ่มต้นต่อไปนี้ ก่อนรวมด้วย ID:
+
+| Task | ค่าเติมเมื่อไม่มี prediction |
+| --- | --- |
+| 1 | `0` |
+| 2 | `0` |
+| 3 | `0.0` |
+| 4 | `0` |
+| 5 | `0` |
 
 ```text
 submissions/output/submission.csv
 ```
 
-ไฟล์ output ถูกกันออกจาก Git; GitHub Actions อัปโหลดเป็น artifact หลัง push เข้า `develop` เมื่อครบทุก Task แล้ว
+ไฟล์ output ถูกกันออกจาก Git; GitHub Actions อัปโหลดเป็น artifact หลังมีการ push ไฟล์ submission หรือ builder เข้า `develop`.
 
-ทดสอบรวมในเครื่องจาก repository root:
+สร้าง submission แบบเติมค่า default ในเครื่องจาก repository root:
 
 ```powershell
-python scripts/build_submission.py
+python scripts/build_submission.py --fill-missing
 ```
 
-ถ้าได้รับ `Missing prediction files` ให้ตรวจว่าทุก Task merge ไฟล์ของตัวเองเข้ามาแล้ว
+หากต้องการให้การตรวจหยุดเมื่อข้อมูล Task ใดขาด ให้รันโดยไม่ใส่ `--fill-missing`.
 
 ## ขอบเขตการทำงานอัตโนมัติ
 

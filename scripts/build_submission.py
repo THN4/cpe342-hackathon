@@ -14,6 +14,7 @@ TEMPLATE = ROOT / "submissions" / "sample_submission.csv"
 PREDICTIONS = ROOT / "submissions" / "predictions"
 OUTPUT = ROOT / "submissions" / "output" / "submission.csv"
 TASKS = ("task1", "task2", "task3", "task4", "task5")
+DEFAULTS = {"task1": "0", "task2": "0", "task3": "0.0", "task4": "0", "task5": "0"}
 ALLOWED = {
     "task1": {"0", "1"},
     "task2": {"0", "1", "2", "3"},
@@ -33,15 +34,15 @@ def read_csv(path: Path) -> tuple[list[str], list[dict[str, str]]]:
         return reader.fieldnames, rows
 
 
-def build(*, if_complete: bool = False) -> bool:
+def build(*, if_complete: bool = False, fill_missing: bool = False) -> bool:
     missing = [task for task in TASKS if not (PREDICTIONS / f"{task}.csv").is_file()]
-    if missing and if_complete:
+    if missing and if_complete and not fill_missing:
         print(f"Predictions not merged yet; waiting for: {', '.join(missing)}")
         if "GITHUB_OUTPUT" in os.environ:
             with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
                 output.write("complete=false\n")
         return False
-    if missing:
+    if missing and not fill_missing:
         raise ValueError(f"Missing prediction files: {', '.join(missing)}")
 
     fields, template_rows = read_csv(TEMPLATE)
@@ -54,8 +55,13 @@ def build(*, if_complete: bool = False) -> bool:
     expected_ids = set(ids)
 
     predictions: dict[str, dict[str, str]] = {}
+    filled: dict[str, int] = {}
     for task in TASKS:
         path = PREDICTIONS / f"{task}.csv"
+        if not path.is_file():
+            predictions[task] = {row_id: DEFAULTS[task] for row_id in ids}
+            filled[task] = len(ids)
+            continue
         task_fields, rows = read_csv(path)
         if task_fields != ["id", task]:
             raise ValueError(f"{path.relative_to(ROOT)} columns must be ['id', '{task}']")
@@ -79,10 +85,14 @@ def build(*, if_complete: bool = False) -> bool:
 
         missing_ids = expected_ids - by_id.keys()
         extra_ids = by_id.keys() - expected_ids
-        if missing_ids or extra_ids:
+        if extra_ids or (missing_ids and not fill_missing):
             raise ValueError(
                 f"{path.relative_to(ROOT)} ID mismatch: {len(missing_ids)} missing, {len(extra_ids)} unexpected"
             )
+        if missing_ids:
+            for row_id in missing_ids:
+                by_id[row_id] = DEFAULTS[task]
+            filled[task] = len(missing_ids)
         predictions[task] = by_id
 
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
@@ -92,6 +102,10 @@ def build(*, if_complete: bool = False) -> bool:
         for row_id in ids:
             writer.writerow({"id": row_id, **{task: predictions[task][row_id] for task in TASKS}})
     print(f"Built {OUTPUT.relative_to(ROOT)} with {len(ids)} rows")
+    if filled:
+        print("Filled missing predictions with baseline defaults:")
+        for task, count in filled.items():
+            print(f"  {task}: {count} rows -> {DEFAULTS[task]}")
     if "GITHUB_OUTPUT" in os.environ:
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
             output.write("complete=true\n")
@@ -105,13 +119,18 @@ def main() -> int:
         action="store_true",
         help="exit successfully without building while one or more Task files are not merged yet",
     )
+    parser.add_argument(
+        "--fill-missing",
+        action="store_true",
+        help="fill absent task files or IDs with simple defaults so a complete CSV can be submitted",
+    )
     args = parser.parse_args()
     try:
-        complete = build(if_complete=args.if_complete)
+        complete = build(if_complete=args.if_complete, fill_missing=args.fill_missing)
     except (OSError, ValueError) as error:
         print(f"Submission error: {error}", file=sys.stderr)
         return 1
-    return 0 if complete or args.if_complete else 1
+    return 0 if complete or args.if_complete or args.fill_missing else 1
 
 
 if __name__ == "__main__":

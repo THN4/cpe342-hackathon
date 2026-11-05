@@ -24,12 +24,11 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Assemble submission when all Tasks are ready
+      - name: Assemble submission and fill missing Tasks with defaults
         id: assemble
-        run: python scripts/build_submission.py --if-complete
+        run: python scripts/build_submission.py --fill-missing
 
       - name: Upload Kaggle submission artifact
-        if: steps.assemble.outputs.complete == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: kaggle-submission
