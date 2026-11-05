@@ -1,0 +1,37 @@
+name: Build Kaggle submission
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - "submissions/**"
+      - "scripts/build_submission.py"
+      - ".github/workflows/build-submission.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Assemble submission and fill missing Tasks with defaults
+        id: assemble
+        run: python scripts/build_submission.py --fill-missing
+
+      - name: Upload Kaggle submission artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kaggle-submission
+          path: submissions/output/submission.csv
+          if-no-files-found: error
+          retention-days: 14
