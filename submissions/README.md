@@ -55,7 +55,7 @@ Task อื่นยังไม่พร้อมก็สามารถสร
 | 4 | `0` |
 | 5 | `0` |
 
-ผลแต่ละรอบจะถูกบันทึกเป็นไฟล์ใหม่ เช่น `submissions/output/history/submission_20261105_123000_UTC.csv` โดยไม่เขียนทับรอบก่อนหน้า โฟลเดอร์ output ถูกกันออกจาก Git; GitHub Actions อัปโหลดไฟล์เวอร์ชันที่เพิ่งสร้างเป็น artifact หลังมีการ push ไฟล์ submission หรือ builder เข้า `develop`.
+ทุกครั้งที่รัน สคริปต์จะเขียนทับไฟล์เดิมที่ `submissions/output/submission.csv` โฟลเดอร์ output ถูกกันออกจาก Git; GitHub Actions อัปโหลดสำเนาของไฟล์นั้นเป็น artifact ชื่อ `kaggle-submission-<run number>` เพื่อเก็บแต่ละรอบแยกกัน.
 
 สร้าง submission แบบเติมค่า default ในเครื่องจาก repository root:
 

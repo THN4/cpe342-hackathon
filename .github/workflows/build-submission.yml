@@ -32,6 +32,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: kaggle-submission-${{ github.run_number }}
-          path: submissions/output/history/submission_*.csv
+          path: submissions/output/submission.csv
           if-no-files-found: error
           retention-days: 14

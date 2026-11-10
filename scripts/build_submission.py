@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-from datetime import datetime, timezone
 import math
 import os
 import sys
@@ -13,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE = ROOT / "submissions" / "sample_submission.csv"
 PREDICTIONS = ROOT / "submissions" / "predictions"
-OUTPUT_DIR = ROOT / "submissions" / "output" / "history"
+OUTPUT = ROOT / "submissions" / "output" / "submission.csv"
 TASKS = ("task1", "task2", "task3", "task4", "task5")
 DEFAULTS = {"task1": "0", "task2": "0", "task3": "0.0", "task4": "0", "task5": "0"}
 ALLOWED = {
@@ -33,18 +32,6 @@ def read_csv(path: Path) -> tuple[list[str], list[dict[str, str]]]:
         if any(None in row for row in rows):
             raise ValueError(f"{path.relative_to(ROOT)} contains rows with extra columns")
         return reader.fieldnames, rows
-
-
-def next_output_path() -> Path:
-    """Return a unique timestamped output path without overwriting prior runs."""
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_UTC")
-    candidate = OUTPUT_DIR / f"submission_{stamp}.csv"
-    suffix = 1
-    while candidate.exists():
-        candidate = OUTPUT_DIR / f"submission_{stamp}_{suffix:02d}.csv"
-        suffix += 1
-    return candidate
 
 
 def build(*, if_complete: bool = False, fill_missing: bool = False) -> bool:
@@ -108,13 +95,13 @@ def build(*, if_complete: bool = False, fill_missing: bool = False) -> bool:
             filled[task] = len(missing_ids)
         predictions[task] = by_id
 
-    output_path = next_output_path()
-    with output_path.open("w", encoding="utf-8", newline="") as stream:
+    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    with OUTPUT.open("w", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=expected_fields, lineterminator="\n")
         writer.writeheader()
         for row_id in ids:
             writer.writerow({"id": row_id, **{task: predictions[task][row_id] for task in TASKS}})
-    print(f"Built {output_path.relative_to(ROOT)} with {len(ids)} rows")
+    print(f"Built {OUTPUT.relative_to(ROOT)} with {len(ids)} rows")
     if filled:
         print("Filled missing predictions with baseline defaults:")
         for task, count in filled.items():
@@ -122,7 +109,7 @@ def build(*, if_complete: bool = False, fill_missing: bool = False) -> bool:
     if "GITHUB_OUTPUT" in os.environ:
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
             output.write("complete=true\n")
-            output.write(f"submission_path={output_path.relative_to(ROOT).as_posix()}\n")
+            output.write(f"submission_path={OUTPUT.relative_to(ROOT).as_posix()}\n")
     return True
 
 
