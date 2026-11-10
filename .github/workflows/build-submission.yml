@@ -12,6 +12,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: kaggle-submission-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -28,10 +32,12 @@ jobs:
         id: assemble
         run: python scripts/build_submission.py --fill-missing
 
-      - name: Upload versioned Kaggle submission artifact
+      - name: Upload latest and versioned Kaggle submission artifact
         uses: actions/upload-artifact@v4
         with:
           name: kaggle-submission-${{ github.run_number }}
-          path: submissions/output/submission.csv
+          path: |
+            submissions/output/submission.csv
+            submissions/output/history/*.csv
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 90

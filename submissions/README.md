@@ -55,7 +55,7 @@ Task อื่นยังไม่พร้อมก็สามารถสร
 | 4 | `0` |
 | 5 | `0` |
 
-ทุกครั้งที่รัน สคริปต์จะเขียนทับไฟล์เดิมที่ `submissions/output/submission.csv` โฟลเดอร์ output ถูกกันออกจาก Git; GitHub Actions อัปโหลดสำเนาของไฟล์นั้นเป็น artifact ชื่อ `kaggle-submission-<run number>` เพื่อเก็บแต่ละรอบแยกกัน.
+ทุกครั้งที่รัน สคริปต์จะบันทึกสำเนาเวอร์ชันใหม่แบบ UTC timestamp ที่ `submissions/output/history/` และเขียนทับไฟล์ล่าสุดที่ `submissions/output/submission.csv` เมื่อทำงานบน GitHub Actions ระบบจะแนบทั้งไฟล์ล่าสุดและไฟล์ประวัติของรอบนั้นเป็น artifact ชื่อ `kaggle-submission-<run number>` ซึ่งเก็บไว้ 90 วัน ดาวน์โหลดแต่ละเวอร์ชันได้จาก run ของรอบนั้นในหน้า Actions.
 
 สร้าง submission แบบเติมค่า default ในเครื่องจาก repository root:
 
