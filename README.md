@@ -31,3 +31,12 @@ New-Item -ItemType Directory -Force src/task1,src/task2,src/task3,src/task4,src/
 ```
 
 ทำ EDA, train, evaluate และ predict ใน Notebook ของ Task ที่เกี่ยวข้อง โดยให้ Notebook บันทึก prediction ตามรูปแบบใน [คู่มือ submissions](submissions/README.md) ห้ามใช้ Test ฝึกโมเดลตามกติกาโครงงาน และควรตรวจคำชี้แจงล่าสุดสำหรับ Task 5
+
+## Task 4: Game Title Detection
+
+- Notebook: [notebooks/task4/task4_game_title_detection.ipynb](notebooks/task4/task4_game_title_detection.ipynb)
+- วิธีติดตั้ง รัน และตำแหน่งไฟล์: [doc/TASK4_GUIDE_TH.md](doc/TASK4_GUIDE_TH.md)
+- เอกสารข้อมูลต้นฉบับ: [data/task4/README.md](data/task4/README.md), [datacard.txt](data/task4/datacard.txt)
+- ติดตั้ง local: `./scripts/setup_task4.ps1` แล้วเลือก kernel `.venv-task4/Scripts/python.exe`
+- เก็บ `KAGGLE_API_TOKEN` ใน `.env` ที่ repository root ตาม `.env.example`
+- คำตอบส่งทีม: `submissions/predictions/task4.csv` ตาม schema ของตัวรวม submission

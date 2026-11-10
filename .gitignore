@@ -14,3 +14,13 @@ __pycache__/
 .ipynb_checkpoints/
 .venv/
 venv/
+
+# Task 4 environment and local development files
+.task4-deps/
+.venv-task4/
+**/__pycache__/
+**/.ipynb_checkpoints/
+task4_outputs/
+.env
+.env.*
+!.env.example
