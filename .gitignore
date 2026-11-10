@@ -1,0 +1,10 @@
+.task4-deps/
+.venv-task4/
+**/__pycache__/
+**/.ipynb_checkpoints/
+Kaggle/task4_outputs/
+task4_outputs/
+Kaggle/data/
+.env
+.env.*
+!.env.example
