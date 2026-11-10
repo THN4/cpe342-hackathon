@@ -1,10 +1,26 @@
+# Downloaded datasets and model outputs are local artifacts, not source code.
+data/**/data/raw/**
+data/**/data/processed/**
+data/**/outputs/**
+data/**/models/**
+data/sample_submission.csv
+
+# Locally generated Kaggle submission
+submissions/output/
+
+# Python and notebook artifacts
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# Task 4 environment and local development files
 .task4-deps/
 .venv-task4/
 **/__pycache__/
 **/.ipynb_checkpoints/
-Kaggle/task4_outputs/
 task4_outputs/
-Kaggle/data/
 .env
 .env.*
 !.env.example
