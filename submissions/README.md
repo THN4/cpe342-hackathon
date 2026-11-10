@@ -59,7 +59,7 @@ Task อื่นยังไม่พร้อมก็สามารถสร
 submissions/output/submission.csv
 ```
 
-ไฟล์ output ถูกกันออกจาก Git; GitHub Actions อัปโหลดเป็น artifact หลังมีการ push ไฟล์ submission หรือ builder เข้า `develop`.
+ไฟล์ output ถูกกันออกจาก Git; ทุกครั้งที่มี push เข้า `develop` GitHub Actions จะสร้าง artifact เวอร์ชันใหม่ โดยชื่อ artifact มี run number และ commit SHA เช่น `kaggle-submission-12-a1b2c3d` และไฟล์ CSV ก็มี run number กับ SHA ในชื่อด้วย ดาวน์โหลด artifact จากหน้า run ล่าสุดในแท็บ Actions ได้ โดยแต่ละเวอร์ชันเก็บไว้ 14 วัน.
 
 สร้าง submission แบบเติมค่า default ในเครื่องจาก repository root:
 

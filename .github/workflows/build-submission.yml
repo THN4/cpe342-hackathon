@@ -3,10 +3,6 @@ name: Build Kaggle submission
 on:
   push:
     branches: [develop]
-    paths:
-      - "submissions/**"
-      - "scripts/build_submission.py"
-      - ".github/workflows/build-submission.yml"
   workflow_dispatch:
 
 permissions:
@@ -28,10 +24,21 @@ jobs:
         id: assemble
         run: python scripts/build_submission.py --fill-missing
 
+      - name: Create versioned submission file
+        id: version
+        shell: bash
+        run: |
+          short_sha="${GITHUB_SHA:0:7}"
+          versioned_file="submissions/output/submission-${GITHUB_RUN_NUMBER}-${short_sha}.csv"
+          cp submissions/output/submission.csv "$versioned_file"
+          echo "file=$versioned_file" >> "$GITHUB_OUTPUT"
+          echo "## Kaggle submission artifact" >> "$GITHUB_STEP_SUMMARY"
+          echo "Created \`$versioned_file\` from commit \`$GITHUB_SHA\`." >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload Kaggle submission artifact
         uses: actions/upload-artifact@v4
         with:
-          name: kaggle-submission
-          path: submissions/output/submission.csv
+          name: kaggle-submission-${{ github.run_number }}-${{ github.sha }}
+          path: ${{ steps.version.outputs.file }}
           if-no-files-found: error
           retention-days: 14

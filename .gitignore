@@ -5,6 +5,9 @@ data/**/outputs/**
 data/**/models/**
 data/sample_submission.csv
 
+# Locally generated Kaggle submission files
+submissions/output/
+
 # Python and notebook artifacts
 __pycache__/
 *.py[cod]
