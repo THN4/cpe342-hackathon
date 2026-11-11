@@ -24,3 +24,6 @@ task4_outputs/
 .env
 .env.*
 !.env.example
+
+# Temporary notebook execution and validation files
+/tmp/
