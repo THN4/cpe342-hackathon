@@ -33,6 +33,14 @@ New-Item -ItemType Directory -Force src/task1,src/task2,src/task3,src/task4,src/
 
 ทำ EDA, train, evaluate และ predict ใน Notebook ของ Task ที่เกี่ยวข้อง โดยให้ Notebook บันทึก prediction ตามรูปแบบใน [คู่มือ submissions](submissions/README.md) ห้ามใช้ Test ฝึกโมเดลตามกติกาโครงงาน และควรตรวจคำชี้แจงล่าสุดสำหรับ Task 5
 
+## Task 3: Monthly Spending Prediction
+
+- Notebook: [notebooks/task3/task3.ipynb](notebooks/task3/task3.ipynb)
+- Setup, validation results, and team workflow: [notebooks/task3/README.md](notebooks/task3/README.md)
+- Install: `.\.venv\Scripts\python.exe -m pip install -r notebooks/task3/requirements.txt`
+- Team prediction: `submissions/predictions/task3.csv` (`id,task3`)
+- Trial CSV: run `python scripts/build_submission.py --fill-missing`; missing tasks use the defaults in the submission guide.
+
 ## Task 4: Game Title Detection
 
 - Notebook: [notebooks/task4/task4_game_title_detection.ipynb](notebooks/task4/task4_game_title_detection.ipynb)
