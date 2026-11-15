@@ -27,3 +27,6 @@ task4_outputs/
 
 # Temporary notebook execution and validation files
 /tmp/
+
+# CatBoost training logs
+catboost_info/
