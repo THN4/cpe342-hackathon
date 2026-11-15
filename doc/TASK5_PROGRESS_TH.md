@@ -1,6 +1,6 @@
 # Task 5: Account Security Monitoring
 
-เอกสารสรุปการทำงาน ณ วันที่ 5 พฤศจิกายน 2026
+เอกสารสรุปการทำงานล่าสุด ณ วันที่ 15 พฤศจิกายน 2026
 
 ## สิ่งที่ทำ
 
@@ -9,18 +9,31 @@
 ## ขั้นตอนและผล
 
 1. **โหลดและตรวจ schema** — 25,889 แถว, `player_id` ไม่ซ้ำ, 122 numeric features, ไม่มี `is_anomaly`.
-2. **ตรวจคุณภาพข้อมูล** — missing 153,872 cells (4.872%); 25,824 แถวมี missing อย่างน้อยหนึ่งช่อง; ไม่มี infinite values หรือ duplicate rows.
+2. **ตรวจคุณภาพข้อมูล (ชุดล่าสุด 11 พ.ย. 2026)** — missing 154,112 cells (4.879%); ไม่มี infinite values หรือ duplicate rows.
 3. **Clean** — แปลง latitude/longitude ที่หลุดช่วงโลกเป็น missing; แปลง refund/guild-change counts ที่ติดลบเป็น missing; impute ด้วย median ของแต่ละ feature.
 4. **สร้าง feature แนวโน้ม** — เพิ่ม delta ช่วงที่ 4 ลบช่วงที่ 1 ให้ชุด feature ที่มีข้อมูลทั้งสองช่วง รวมเป็น 151 features หลัง engineering.
-5. **Fit/predict** — ใช้ NumPy Isolation Forest จำนวน 100 trees, subsample 256, random seed 342. ตั้ง contamination ไว้ที่ 5% เป็น baseline assumption เพราะไม่มี label สำหรับจูน.
-6. **ผลที่ได้** — threshold 0.495752; ทำนาย anomaly 1,295 แถว (5.00%) และ normal 24,594 แถว. F3 วัดไม่ได้เพราะไม่มีเฉลย.
-7. **Export** — สร้าง `submissions/predictions/task5.csv` มีคอลัมน์ `id,task5` และครบ 25,889 แถว. เนื่องจาก test ใช้ `player_id` แต่ template รวมใช้ `ANS...`, Notebook จับคู่ตามลำดับแถวของ test กับลำดับแถวใน `data/sample_submission.csv` ตามข้อมูลคำแนะนำที่ให้มา.
+5. **Fit/predict** — ใช้ NumPy Isolation Forest จำนวน 100 trees, subsample 256, random seed 342. เลือก contamination 10% เป็นตัวเลือกปัจจุบันสำหรับทดลองส่ง Kaggle และตั้งเป็นค่าเริ่มต้นใน Notebook; ยังไม่มีคะแนนยืนยันว่าดีกว่า 5%.
+6. **ผลที่ได้ (10%)** — threshold 0.486932; ทำนาย anomaly 2,589 แถว และ normal 23,300 แถว. F3 วัดไม่ได้เพราะไม่มีเฉลย.
+7. **Export** — อัปเดต `submissions/predictions/task5.csv` มีคอลัมน์ `id,task5` และครบ 25,889 แถว. Baseline 5% ล่าสุดอยู่ที่ `submissions/output/history/submission_20261115_070456_UTC.csv`.
+
+## ทดลอง contamination
+
+ทำชุดเปรียบเทียบโดยใช้ anomaly scores ชุดเดียวกัน เปลี่ยนเฉพาะ threshold และคง Task อื่นไว้เหมือน baseline:
+
+| Contamination | Threshold | จำนวน anomaly |
+|---:|---:|---:|
+| 5% | 0.496317 | 1,295 |
+| 10% | 0.486932 | 2,589 |
+| 15% | 0.481481 | 3,884 |
+| 20% | 0.477563 | 5,178 |
+
+ไฟล์ submission สำหรับเทียบอยู่ใน `submissions/output/experiments/run_20261115_070456_UTC/`; prediction ราย Task อยู่ใน `submissions/predictions/experiments/run_20261115_070456_UTC/`. แต่ละ submission ต่างจากกันเฉพาะคอลัมน์ `task5`. ยังไม่มีคะแนน F3 ของแต่ละตัวเลือกจนกว่าจะส่งประเมินบน Kaggle.
 
 ## ข้อจำกัดการตีความ
 
 ผู้ใช้ยืนยันว่าได้ถาม TA แล้ว และได้รับคำตอบให้ใช้ `test.csv` fit unsupervised model ได้สำหรับ Task 5. จึงเดินหน้าตามคำยืนยันเฉพาะงานนี้ แม้หน้า 13 ของ PDF จะมีกฎทั่วไปห้าม fit บน Test. ไม่มี label ให้คำนวณ F3 ในเครื่องหรือจูน threshold; คะแนน Kaggle ใช้ประเมิน prediction กับ label ที่ซ่อนไว้ได้.
 
-ค่า contamination 5% เป็นสมมติฐาน ไม่ได้ optimize จาก F3. การแก้พิกัดและ count ติดลบก็ใช้เหตุผลเชิงโดเมนตาม datacard และควรตรวจสอบหาก TA/data owner มีหลักเกณฑ์อื่น.
+ค่า contamination 10% เป็นตัวเลือกสำหรับทดลองส่ง ไม่ได้ optimize จาก F3. การแก้พิกัดและ count ติดลบก็ใช้เหตุผลเชิงโดเมนตาม datacard และควรตรวจสอบหาก TA/data owner มีหลักเกณฑ์อื่น.
 
 ## วิธีใช้งาน
 

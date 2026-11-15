@@ -30,3 +30,6 @@ task4_outputs/
 
 # CatBoost training logs
 catboost_info/
+
+# Reproducible Task 5 threshold experiment outputs
+submissions/predictions/experiments/
