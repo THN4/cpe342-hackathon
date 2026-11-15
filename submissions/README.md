@@ -39,7 +39,7 @@ ANS00002,1
 3. Commit เฉพาะไฟล์ Task ตัวเอง พร้อมโค้ดที่จำเป็น
 4. เปิด Pull Request เข้า `develop` แล้วให้ Actions ตรวจไฟล์
 5. เมื่อ merge เข้า `develop` แล้ว workflow จะรวมเป็น artifact ชื่อ `kaggle-submission` ให้ดาวน์โหลด หาก Task ใดไม่มีไฟล์หรือมี ID ขาด workflow จะเติมค่า baseline ตามตารางด้านล่างเพื่อให้ได้ไฟล์ครบทุกคอลัมน์
-6. ตรวจไฟล์ `submission.csv` ที่ดาวน์โหลด แล้วอัปโหลด Kaggle ด้วยตนเอง
+6. ตรวจไฟล์ submission เวอร์ชันล่าสุดที่ดาวน์โหลด แล้วอัปโหลด Kaggle ด้วยตนเอง
 
 Task อื่นยังไม่พร้อมก็สามารถสร้าง submission เพื่อทดลองส่ง Task ที่มีได้ ไฟล์ Task อื่นที่ถูกเติมเป็นเพียง placeholder และคะแนนของงานเหล่านั้นจะไม่สะท้อนผลโมเดล
 
@@ -55,11 +55,7 @@ Task อื่นยังไม่พร้อมก็สามารถสร
 | 4 | `0` |
 | 5 | `0` |
 
-```text
-submissions/output/submission.csv
-```
-
-ไฟล์ output ถูกกันออกจาก Git; ทุกครั้งที่มี push เข้า `develop` GitHub Actions จะสร้าง artifact เวอร์ชันใหม่ โดยชื่อ artifact มี run number และ commit SHA เช่น `kaggle-submission-12-a1b2c3d` และไฟล์ CSV ก็มี run number กับ SHA ในชื่อด้วย ดาวน์โหลด artifact จากหน้า run ล่าสุดในแท็บ Actions ได้ โดยแต่ละเวอร์ชันเก็บไว้ 14 วัน.
+ทุกครั้งที่รัน สคริปต์จะบันทึกสำเนาเวอร์ชันใหม่แบบ UTC timestamp ที่ `submissions/output/history/` และเขียนทับไฟล์ล่าสุดที่ `submissions/output/submission.csv` เมื่อทำงานบน GitHub Actions ระบบจะแนบทั้งไฟล์ล่าสุดและไฟล์ประวัติของรอบนั้นเป็น artifact ชื่อ `kaggle-submission-<run number>` ซึ่งเก็บไว้ 90 วัน ดาวน์โหลดแต่ละเวอร์ชันได้จาก run ของรอบนั้นในหน้า Actions.
 
 สร้าง submission แบบเติมค่า default ในเครื่องจาก repository root:
 

@@ -1,0 +1,68 @@
+# Task 2 — Player Segment Classification
+
+## English
+
+Multi-class classification of `segment` (0=Casual, 1=Grinder, 2=Social, 3=Whale). Metric: **F1**. The slide does not say which average, so we optimise **macro F1** (it is the strictest of the three for the minority classes).
+
+### Files
+
+| File | Purpose |
+| --- | --- |
+| [task2.ipynb](task2.ipynb) | EDA notes, 5-fold CV, blend, refit, export `submissions/predictions/task2.csv` |
+| [task2_pipeline.py](task2_pipeline.py) | Feature engineering and model definitions used by the notebook |
+
+### Setup and data
+
+```bash
+python -m venv .venv
+.venv/bin/pip install -r notebooks/task2/requirements.txt
+```
+
+Inputs: `data/task2/data/raw/train.csv`, `test.csv`, `datacard.txt` (Kaggle *player-intelligence-system-cpe-342-ml*, folder `02_multiclass_classification`). They are local files and are not in Git. Run the notebook from the repository root.
+
+### Data findings
+
+- 104,000 train rows, all labeled; 25,889 test rows. Class shares: 39 / 25 / 20 / 15 %.
+- About 8 % missing in each numeric column. `region` is 26 % missing and `payment_method` 31 % missing.
+- `random_metric_1/2/3` are documented noise and are dropped.
+- Of the 10 categorical columns, only `loyalty_tier` and `engagement_level` carry signal. The other 8 have the same class mix in every category.
+- The four segments behave like a **2×2 grid**:
+  - *engagement axis*: Grinder and Whale are high on playtime, friends, session length, logins and tournaments, and low on days since last login.
+  - *spending axis*: Social and Whale are high on spending, VIP tier and rare items.
+
+### Method
+
+- **Axis features** (`AxisFeatures`): each numeric column is rank-gaussianised against the training fold. These columns are combined into `eng_score` and `spd_score` using weights equal to the mean difference between the two sides of each axis. Missing values are skipped and the score is rescaled by the weights that are present. All fitting happens inside each CV fold.
+- Extra features: `n_missing`, and ordinal encodings of `loyalty_tier` and `engagement_level`.
+- Models: LightGBM, XGBoost, CatBoost (native categoricals and NaN), and Logistic Regression on gaussianised features plus one-hot encoding.
+- Validation: Stratified 5-fold with seed 42 and out-of-fold predictions. The blend weights were chosen by grid search on OOF macro F1.
+- **Final model:** 0.7 × LightGBM + 0.3 × CatBoost probabilities, refit on all rows using 1.1 × the mean best iteration from CV. The class is the argmax.
+- No pretrained model, no AutoML, and no test rows are used for fitting.
+
+### Local results (OOF, not Kaggle scores)
+
+| Model | Macro F1 | Weighted F1 | Accuracy | Log loss |
+| --- | --- | --- | --- | --- |
+| LightGBM, raw features (first baseline) | 0.750 | 0.764 | 0.765 | – |
+| LightGBM + axis features | 0.7567 | 0.7693 | 0.7707 | 0.605 |
+| XGBoost | 0.7563 | 0.7690 | 0.7704 | 0.607 |
+| CatBoost | 0.7557 | 0.7686 | 0.7701 | 0.605 |
+| Logistic Regression | 0.7514 | 0.7641 | 0.7658 | 0.628 |
+| **Blend 0.7 LGB + 0.3 Cat (final)** | **0.7573** | **0.7698** | **0.7712** | 0.604 |
+
+The fold-to-fold spread is about ±0.003, so the four tree models are effectively tied. The axis features add about +0.007 macro F1 over the first baseline. Per-class probability re-weighting for macro F1 was tried and **did not help** when it was validated on held-out data. The hardest class is Social (recall 0.69), which is mostly confused with Casual.
+
+### Team export
+
+`submissions/predictions/task2.csv` has columns `id,task2` (integer 0–3) for all 25,889 IDs. Test row *i* is paired with sample_submission row *i*, the same convention as Tasks 1 and 3. The predicted class mix (43 / 25 / 18 / 14 %) matches the train mix.
+
+Local diagnostics (not in Git): `data/task2/outputs/` contains `cv_summary.json`, `oof_models.npy` and `test_prediction_trace.csv`.
+
+## ภาษาไทย
+
+- จำแนกผู้เล่นเป็น 4 กลุ่ม โดยวัดผลด้วย macro F1 เพราะสไลด์ไม่ได้ระบุว่าใช้ F1 แบบไหน
+- ตัด `random_metric_*` ทิ้ง เพราะ datacard บอกว่าเป็น noise ใน categorical มีแค่ `loyalty_tier` กับ `engagement_level` ที่มีผล
+- กลุ่มผู้เล่นแบ่งตาม 2 แกน คือ แกนความขยันเล่น (Grinder/Whale สูง) กับแกนการใช้เงิน (Social/Whale สูง) จึงสร้าง feature `eng_score` และ `spd_score` จากค่าเฉลี่ยถ่วงน้ำหนักของ feature ตัวเลข ช่วยเพิ่ม macro F1 ได้ประมาณ 0.007
+- โมเดลสุดท้ายคือ 0.7 × LightGBM + 0.3 × CatBoost ได้ OOF macro F1 = **0.757** (ยังไม่ใช่คะแนน Kaggle)
+- Stratified 5-fold (seed 42) และ fit feature ใน fold เท่านั้น ไม่ใช้ test ในการฝึกโมเดล
+- ทำงานใน branch `task-task2` แล้วเปิด PR เข้า `develop`

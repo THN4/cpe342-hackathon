@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import argparse
 import csv
+from datetime import datetime, timezone
 import math
 import os
+import shutil
 import sys
 from pathlib import Path
 
@@ -13,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE = ROOT / "submissions" / "sample_submission.csv"
 PREDICTIONS = ROOT / "submissions" / "predictions"
 OUTPUT = ROOT / "submissions" / "output" / "submission.csv"
+HISTORY = ROOT / "submissions" / "output" / "history"
 TASKS = ("task1", "task2", "task3", "task4", "task5")
 DEFAULTS = {"task1": "0", "task2": "0", "task3": "0.0", "task4": "0", "task5": "0"}
 ALLOWED = {
@@ -32,6 +35,18 @@ def read_csv(path: Path) -> tuple[list[str], list[dict[str, str]]]:
         if any(None in row for row in rows):
             raise ValueError(f"{path.relative_to(ROOT)} contains rows with extra columns")
         return reader.fieldnames, rows
+
+
+def next_history_path() -> Path:
+    """Choose a unique UTC timestamped path for this generated version."""
+    HISTORY.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_UTC")
+    candidate = HISTORY / f"submission_{stamp}.csv"
+    suffix = 1
+    while candidate.exists():
+        candidate = HISTORY / f"submission_{stamp}_{suffix:02d}.csv"
+        suffix += 1
+    return candidate
 
 
 def build(*, if_complete: bool = False, fill_missing: bool = False) -> bool:
@@ -95,13 +110,16 @@ def build(*, if_complete: bool = False, fill_missing: bool = False) -> bool:
             filled[task] = len(missing_ids)
         predictions[task] = by_id
 
-    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    with OUTPUT.open("w", encoding="utf-8", newline="") as stream:
+    history_path = next_history_path()
+    with history_path.open("w", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=expected_fields, lineterminator="\n")
         writer.writeheader()
         for row_id in ids:
             writer.writerow({"id": row_id, **{task: predictions[task][row_id] for task in TASKS}})
-    print(f"Built {OUTPUT.relative_to(ROOT)} with {len(ids)} rows")
+    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(history_path, OUTPUT)
+    print(f"Saved version: {history_path.relative_to(ROOT)}")
+    print(f"Updated latest: {OUTPUT.relative_to(ROOT)} with {len(ids)} rows")
     if filled:
         print("Filled missing predictions with baseline defaults:")
         for task, count in filled.items():
@@ -109,6 +127,8 @@ def build(*, if_complete: bool = False, fill_missing: bool = False) -> bool:
     if "GITHUB_OUTPUT" in os.environ:
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
             output.write("complete=true\n")
+            output.write(f"submission_path={OUTPUT.relative_to(ROOT).as_posix()}\n")
+            output.write(f"history_path={history_path.relative_to(ROOT).as_posix()}\n")
     return True
 
 

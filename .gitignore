@@ -5,11 +5,8 @@ data/**/outputs/**
 data/**/models/**
 data/sample_submission.csv
 
-# Locally generated Kaggle submission files
+# Locally generated Kaggle submission
 submissions/output/
-
-# Reproducible Task 5 threshold experiment outputs
-submissions/predictions/experiments/
 
 # Python and notebook artifacts
 __pycache__/
@@ -17,3 +14,22 @@ __pycache__/
 .ipynb_checkpoints/
 .venv/
 venv/
+
+# Task 4 environment and local development files
+.task4-deps/
+.venv-task4/
+**/__pycache__/
+**/.ipynb_checkpoints/
+task4_outputs/
+.env
+.env.*
+!.env.example
+
+# Temporary notebook execution and validation files
+/tmp/
+
+# CatBoost training logs
+catboost_info/
+
+# Reproducible Task 5 threshold experiment outputs
+submissions/predictions/experiments/
