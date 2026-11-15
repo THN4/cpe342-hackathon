@@ -8,6 +8,9 @@ data/sample_submission.csv
 # Locally generated Kaggle submission files
 submissions/output/
 
+# Reproducible Task 5 threshold experiment outputs
+submissions/predictions/experiments/
+
 # Python and notebook artifacts
 __pycache__/
 *.py[cod]
