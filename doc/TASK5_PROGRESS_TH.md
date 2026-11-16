@@ -12,9 +12,9 @@
 2. **ตรวจคุณภาพข้อมูล (ชุดล่าสุด 11 พ.ย. 2026)** — missing 154,112 cells (4.879%); ไม่มี infinite values หรือ duplicate rows.
 3. **Clean** — แปลง latitude/longitude ที่หลุดช่วงโลกเป็น missing; แปลง refund/guild-change counts ที่ติดลบเป็น missing; impute ด้วย median ของแต่ละ feature.
 4. **สร้าง feature แนวโน้ม** — เพิ่ม delta ช่วงที่ 4 ลบช่วงที่ 1 ให้ชุด feature ที่มีข้อมูลทั้งสองช่วง รวมเป็น 151 features หลัง engineering.
-5. **Fit/predict** — ใช้ NumPy Isolation Forest จำนวน 100 trees, subsample 256, random seed 342. เลือก contamination 10% เป็นตัวเลือกปัจจุบันสำหรับทดลองส่ง Kaggle และตั้งเป็นค่าเริ่มต้นใน Notebook; ยังไม่มีคะแนนยืนยันว่าดีกว่า 5%.
-6. **ผลที่ได้ (10%)** — threshold 0.486932; ทำนาย anomaly 2,589 แถว และ normal 23,300 แถว. F3 วัดไม่ได้เพราะไม่มีเฉลย.
-7. **Export** — อัปเดต `submissions/predictions/task5.csv` มีคอลัมน์ `id,task5` และครบ 25,889 แถว. Baseline 5% ล่าสุดอยู่ที่ `submissions/output/history/submission_20261115_070456_UTC.csv`.
+5. **Fit/predict** — ใช้ NumPy Isolation Forest จำนวน 100 trees, subsample 256, random seed 342. ตั้ง contamination 20% เป็นค่าปัจจุบันสำหรับทดลองส่ง Kaggle; ยังไม่มีคะแนนยืนยันว่าดีกว่าค่าอื่น.
+6. **ผลที่ได้ (20%)** — threshold 0.477563; ทำนาย anomaly 5,178 แถว และ normal 20,711 แถว. F3 วัดไม่ได้เพราะไม่มีเฉลย.
+7. **Export** — อัปเดต `submissions/predictions/task5.csv` มีคอลัมน์ `id,task5` และครบ 25,889 แถว. Submission ล่าสุดอยู่ที่ `submissions/output/history/submission_20261116_061423_UTC.csv`.
 
 ## ทดลอง contamination
 
