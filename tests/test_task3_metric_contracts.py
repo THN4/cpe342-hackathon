@@ -31,7 +31,8 @@ def notebook_helpers():
         functions = [node for node in ast.parse("".join(cell["source"])).body
                      if isinstance(node, ast.FunctionDef)
                      and node.name in {"spending_score", "predict_candidate",
-                                       "make_baseline_features", "make_features", "spending_scale"}]
+                                       "make_baseline_features", "make_money_features", "make_features",
+                                       "reconstruct_inputs", "spending_scale"}]
         if functions:
             exec(compile(ast.Module(body=functions, type_ignores=[]), str(path), "exec"), scope)
     return scope
@@ -172,6 +173,57 @@ class Task3MetricContracts(unittest.TestCase):
                               "money_reference": [10., 100., np.nan, 0.]})
         result = self.helpers["predict_candidate"](bundle, frame)
         np.testing.assert_allclose(result, [50., 500., 5000., 5.], rtol=0, atol=1e-10)
+
+    def test_reconstruction_preserves_observed_inputs_and_ignores_target(self):
+        frame = self.feature_fixture()
+        before = frame.copy(deep=True)
+        fixed, _ = self.helpers["reconstruct_inputs"](frame)
+        for column in FEATURE_NAMES:
+            observed = frame[column].notna()
+            pd.testing.assert_series_equal(fixed.loc[observed, column], frame.loc[observed, column])
+        changed = frame.copy()
+        changed["spending_30d"] = [-1.0, -2.0, -3.0]
+        changed["player_id"] = ["Other1", "Other2", "Other3"]
+        fixed_changed, _ = self.helpers["reconstruct_inputs"](changed)
+        pd.testing.assert_frame_equal(fixed, fixed_changed)
+        pd.testing.assert_frame_equal(frame, before)
+
+    def test_history_recovery_handles_zero_transactions(self):
+        frame = self.feature_fixture()
+        frame["historical_spending"] = np.nan
+        frame["total_transactions"] = [0.0, 1.0, 4.0]
+        frame["avg_transaction_value"] = [20.0, 20.0, 20.0]
+        fixed, flags = self.helpers["reconstruct_inputs"](frame)
+        np.testing.assert_allclose(fixed.historical_spending, [20.0, 20.0, 80.0])
+        self.assertTrue(flags["history_recovered"].all())
+
+    def test_transaction_value_recovery_uses_count_floor(self):
+        frame = self.feature_fixture()
+        frame["historical_spending"] = [20.0, 20.0, 80.0]
+        frame["total_transactions"] = [0.0, 1.0, 4.0]
+        frame["avg_transaction_value"] = np.nan
+        fixed, flags = self.helpers["reconstruct_inputs"](frame)
+        np.testing.assert_allclose(fixed.avg_transaction_value, [20.0, 20.0, 20.0])
+        self.assertTrue(flags["transaction_value_recovered"].all())
+
+    def test_count_recovery_leaves_ambiguous_or_nonintegral_ratios_missing(self):
+        frame = pd.concat([self.feature_fixture(), self.feature_fixture().iloc[:1]], ignore_index=True)
+        frame["historical_spending"] = [20.0, 120.0, 70.0, 20.0]
+        frame["avg_transaction_value"] = [20.0, 20.0, 20.0, 0.0]
+        frame["total_transactions"] = np.nan
+        fixed, flags = self.helpers["reconstruct_inputs"](frame)
+        np.testing.assert_allclose(fixed.total_transactions, [np.nan, 6.0, np.nan, np.nan], equal_nan=True)
+        np.testing.assert_array_equal(flags["transaction_count_recovered"], [False, True, False, False])
+
+    def test_reconstructed_features_keep_original_missingness_and_recovery_flags(self):
+        frame = self.feature_fixture()
+        features = self.helpers["make_features"](frame, "reconstruct_triangle")
+        self.assertEqual(features.shape[1], 70)
+        np.testing.assert_array_equal(features.missing_feature_count, frame[FEATURE_NAMES].isna().sum(axis=1))
+        np.testing.assert_array_equal(features.history_recovered, [1, 0, 0])
+        self.assertNotIn("spending_30d", features)
+        self.assertNotIn("player_id", features)
+        self.assertFalse(np.isinf(features.to_numpy()).any())
 
 
 if __name__ == "__main__":
