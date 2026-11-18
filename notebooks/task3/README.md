@@ -1,209 +1,267 @@
-# Task 3 - Monthly Spending Prediction: MAE audit and 5-fold CV
+# Task 3 - Monthly Spending Prediction: reconstructing missing inputs
 
 ## English
 
-Regression of `spending_30d`, the next 30 days of in-game spending in THB.
-Metric: the project's NMAE **score**, where higher is better.
-One notebook: [task3.ipynb](task3.ipynb), with separate English/Thai explanations and code cells.
+Predict next-30-day spending (`spending_30d`) in THB. Use one
+[notebook](task3.ipynb) with separate English/Thai explanations and code cells.
+Selected model: **`reconstruct_triangle`**, OOF MAE **2,768.80 THB**, NMAE score **0.791283**.
+Compared with the previous 67-feature model on identical folds, MAE falls
+**0.920%** (from 2,794.51 THB). These are local CV results, not Kaggle scores.
 
-### Setup and supplied data
+### Setup and input data
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r notebooks/task3/requirements.txt
 ```
 
-Run from inside the repository with its `.venv` kernel. Inputs:
-`data/task3/data/raw/train.csv`, `test.csv`, `datacard.txt`, and
-`submissions/sample_submission.csv`. Download data from the course's Kaggle
-competition; raw data, model files and diagnostics are not committed.
+Open the notebook using the repository's `.venv` kernel and run every cell in order.
+Inputs: `data/task3/data/raw/train.csv`, `test.csv`, `datacard.txt`, and the versioned
+`submissions/sample_submission.csv`. Obtain raw data from the course Kaggle competition.
+No additional dataset or production dependency is needed for this round.
+Raw data, diagnostics and trained models are ignored by Git.
 
-### Data findings
+- Train: 104,000 labeled rows; Test: 25,889 rows; 32 original numeric predictors.
+- Zero spenders: **48.12%**. Target median 79.44 THB, mean 10,497.04 THB,
+  observed maximum 300,000 THB. Average original-feature missing share: 5.82%.
+- Histogram boosting handles remaining NaN natively. Undefined ratios remain NaN.
+  Player ID, target and CV strata never enter the feature matrix.
 
-- 104,000 labeled training rows; 25,889 Test rows; 32 original predictors.
-- Zero spending: **48.12%**. Target median: **79.44 THB**;
-  mean: **10,497.04 THB**; maximum observed: 300,000 THB.
-- Average missing share over original predictors: **5.82%**.
-  Histogram boosting handles NaN natively; undefined engineered ratios remain NaN.
-- Historical and previous-month spending have strong training-set association with
-  the target. This is descriptive evidence, not causal importance or an independent test result.
-- Preserve player_id for traceability and exclude it, the target and CV strata from model features.
+### What changed: recover inputs from a verified relationship
 
-### Metric, L1 and log-transform audit
+The prior model uses 67 features: 32 supplied predictors, 12 earlier transformations
+(missing count, playtime, ratios, differences and input logs), and 23 monetary
+reference/interaction features. It remains the unchanged reference candidate.
+
+On **86,961 complete Train rows**, the following relationship holds with
+maximum absolute numeric residual **1.46e-11 THB**:
+
+```text
+H = historical_spending
+A = avg_transaction_value
+T = total_transactions
+H = A * max(T, 1)
+```
+
+This is an empirical relationship in the supplied dataset, not a claim about
+general real-world transactions. The notebook asserts it on complete Train rows
+before enabling reconstruction.
+
+Recover only missing predictor values from other observed values in the same row:
+
+| Missing input | Rule | Train values recovered |
+| --- | --- | ---: |
+| History H | A * max(T, 1), if A and T are observed | 5,354 |
+| Average value A | H / max(T, 1), if H and T are observed | 5,291 |
+| Transaction count T | round(H/A), if A>0 and ratio is numerically integral and >1 | 5,268 |
+
+If H/A=1, the original count could be either 0 or 1: leave it missing. Nonintegral,
+undefined or unsupported cases also stay missing. Never overwrite an observed value.
+Use original inputs for each rule, preserve the original missing-feature count,
+and add three binary recovery flags. Recompute monetary reference and interactions
+after recovery. The new candidate has **70 features**; baseline still has 67.
+No target, fitted population statistic or Test statistic is used in reconstruction.
+
+The reference is the mean of available previous-month spending and history/3;
+it still uses fixed scale fallback 1,000 if both are unavailable and floor 1.
+Division by 3 remains an engineering heuristic; the datacard does not establish
+that history covers exactly three months. Both original money sources are retained.
+
+### Metric and median objective
 
 ```text
 S3 = 1 / (1 + sum(abs(y_true - y_pred)) / sum(y_true))
 ```
 
-On the same evaluation rows, maximizing S3 is equivalent to minimizing MAE.
-The population minimizer of conditional absolute error is a **conditional median**,
-not a conditional mean. Direct production regressors and the positive-spender
-median use `loss="absolute_error"` in original THB. The spender classifier uses
-log loss because it estimates a probability, not a spending amount.
+Higher score is better; on fixed evaluation rows, the ranking equals minimizing
+MAE. The optimal conditional point prediction for absolute error is a median.
 
-For the zero-mixture candidate, lower positive-spender quantiles use pinball loss
-to reconstruct an overall median; these are intentional component objectives.
-An arithmetic blend of median estimates is not guaranteed to equal a distribution's
-median. Both the previous mean blend and a median ensemble are therefore measured
-against the same OOF targets instead of assuming either must win.
+Keep the zero-mixture construction from the previous model. A histogram-boosting
+classifier estimates p=P(Y>0|X). Predict zero if p<=0.5; otherwise interpolate the
+positive-spender quantile at alpha=1-0.5/p. Quantile levels are 0.05/0.15/0.30/0.50,
+with a zero lower-bound anchor and sorted quantile predictions to avoid crossings.
+Classifier loss is log loss; the 0.50 model uses absolute_error and lower quantiles
+use pinball loss. This estimates an overall conditional median approximately.
 
-The current raw-target models do not need an inverse log transform. A separate
-`log_target_l1` experiment fits `log1p(y)` and calls `expm1` **exactly once before
-scoring, aggregation or export**. It is diagnostic only: L1 in log units is not the
-same empirical objective as L1 in THB. Logs used as input features or graph scales
-do not transform the target.
+For positive amounts, divide y by the feature-only scale s and fit with sample_weight=s;
+multiply predicted quantiles back by s exactly once, before aggregation and scoring:
 
-### Method and leakage controls
+```text
+s * abs(y/s - r) = abs(y - s*r), for s > 0
+s * pinball_q(y/s - r) = pinball_q(y - s*r)
+```
 
-- Five shared `StratifiedKFold` folds, shuffle=True, seed 42. Each fold fits 83,200
-  rows and validates 20,800 rows. Every row receives exactly one OOF prediction.
-- Strata: zero spenders plus four target-quantile bins among positive spenders.
-  The bins balance folds and are never used as predictors.
-- All candidates share exactly the same folds. Early stopping uses an internal
-  subset of the current fitting fold; outer validation rows are excluded from fitting.
-- Add 12 deterministic row-wise features: missing-count, playtime, ratios,
-  spending differences and logs. No fitted preprocessing statistics or target
-  values enter these features. The same function is used on Test.
-- Explicit fixed candidates: original/tuned/engineered L1 regressors, a median
-  constant, fixed-gate spender model, previous mean blend, median ensemble,
-  inverse-log diagnostic and a zero-mixture median model. No AutoML.
-- Select the production-eligible candidate by **pooled OOF MAE in THB**.
+Thus the weighted normalized objective corresponds to loss in THB, up to a common
+weighted-average normalizing constant. Dropping weights changes the objective.
+The production target is not log transformed. Input/graph logs do not require an
+inverse transform; the historical diagnostic's inverse-log-once contract stays tested.
 
-### Local CV results (OOF, not Kaggle scores)
+### Validation design and current results
 
-| Model | OOF MAE (THB) | Pooled NMAE score | Fold score mean +/- std |
+- Five shared StratifiedKFold folds, shuffle=True, seed 42; 83,200 fit / 20,800
+  validation rows per fold. Each of 104,000 rows gets exactly one OOF prediction.
+- Strata are zero spenders plus four positive-target quantile bins, used only to
+  balance folds. All comparisons use identical outer partitions.
+- Keep model family, quantile grid and hyperparameters unchanged: learning rate .05,
+  at most 600 rounds, 63 leaves, minimum leaf size 30, L2=1, patience 30, internal
+  early-stopping validation fraction .10. Early stopping excludes outer validation.
+- Compare separate feature views: scale_weighted (unchanged 67-feature reference)
+  and reconstruct_triangle (70 features). Select minimum pooled OOF MAE; reference
+  remains eligible. No changes are chosen from Kaggle leaderboard feedback.
+
+| Candidate | OOF MAE (THB) | Pooled NMAE score | Fold MAE std (THB) | Fold score mean +/- std |
+| --- | ---: | ---: | ---: | ---: |
+| `reconstruct_triangle` **selected** | 2,768.80 | 0.791283 | 140.13 | 0.791336 +/- 0.008782 |
+| `scale_weighted` | 2,794.51 | 0.789753 | 141.24 | 0.789808 +/- 0.008754 |
+
+| Fold | Previous MAE | Reconstructed MAE | Selected vs previous MAE reduction |
 | --- | ---: | ---: | ---: |
-| **Zero-mixture median from positive quantiles (selected)** | 2,873.17 | 0.785107 | 0.785161 +/- 0.008354 |
-| Previous fixed 50/50 arithmetic blend | 2,883.92 | 0.784476 | 0.784531 +/- 0.008407 |
-| Fixed-gate positive-spender median | 2,891.40 | 0.784038 | 0.784093 +/- 0.008444 |
-| Median of three component predictions | 2,927.13 | 0.781951 | 0.782003 +/- 0.008198 |
-| Log-target L1 (diagnostic only) | 2,946.80 | 0.780807 | 0.780865 +/- 0.008486 |
-| Engineered-feature L1 regressor | 2,953.90 | 0.780394 | 0.780446 +/- 0.008000 |
-| Tuned raw-feature L1 regressor | 2,955.84 | 0.780282 | 0.780329 +/- 0.007816 |
-| Original raw-feature L1 baseline | 3,001.59 | 0.777638 | 0.777686 +/- 0.008022 |
-| Training-fold median constant | 10,495.48 | 0.500037 | 0.500037 +/- 0.000001 |
+| 1 | 3,015.54 | 2,978.92 | 1.21% |
+| 2 | 2,836.29 | 2,827.06 | 0.33% |
+| 3 | 2,662.00 | 2,629.27 | 1.23% |
+| 4 | 2,689.68 | 2,664.18 | 0.95% |
+| 5 | 2,769.04 | 2,744.58 | 0.88% |
 
-Selected model: **`zero_mixture_median`**. It improves the previous blend's pooled OOF
-MAE by **0.373%** on these same folds.
-Pooled NMAE is calculated from all OOF errors and total actual spending; it is
-not the unweighted mean of fold scores. The table also shows fold score mean/std.
+Selected model improves MAE in **5/5** paired folds. Baseline OOF predictions
+reproduce the previous run's saved predictions within numeric tolerance.
+Pooled score uses all OOF absolute errors and total actual spending; it differs
+from mean fold score. Fold spread is not a confidence interval on improvement.
 
-| Fold | Previous blend MAE | Selected MAE | Selected score |
-| --- | ---: | ---: | ---: |
-| 1 | 3,098.89 | 3,089.96 | 0.772501 |
-| 2 | 2,928.28 | 2,917.61 | 0.781562 |
-| 3 | 2,770.52 | 2,768.05 | 0.793505 |
-| 4 | 2,756.43 | 2,747.98 | 0.790693 |
-| 5 | 2,865.46 | 2,842.25 | 0.787545 |
+Refit only the selected components on all labeled Train (positive rows for amount
+models), with each component's round count fixed to its median CV iteration count
+and early stopping disabled. Save ordinary scikit-learn models to
+`data/task3/models/task3_reconstruction_cv.joblib` and predict Test in original order.
 
-This is **non-nested model-selection CV**, and settings also reflect earlier
-experimentation on this dataset. Post-selection optimism remains. Fold spread
-and a small model difference should not be interpreted as guaranteed improvement
-on hidden Test. The earlier 0.785811 result was a single holdout score and is not
-directly comparable to the pooled CV numbers above.
+### Other bounded experiments this round
 
-### Final method
+Screened only on folds 1/2, using the same 67-feature baseline and original-THB MAE:
 
-The final model estimates the overall conditional median of a zero-inflated distribution. A classifier estimates p=P(Y>0|X). Return zero when p<=0.5; otherwise interpolate the positive-spender quantile at alpha=1-0.5/p. Quantile predictions are sorted to prevent crossings. The positive quantile grid is 0.05/0.15/0.30/0.50 with zero as a lower-bound anchor. This is an approximation, not an exact recovered distribution.
+| Two-fold screen | MAE (THB) | MAE reduction vs same-fold reference |
+| --- | ---: | ---: |
+| `current` | 2,925.92 | 0.000% |
+| `payer_weighted63` | 2,926.57 | -0.022% |
+| `payer_weighted31` | 2,926.24 | -0.011% |
+| `payer_regularized15` | 2,923.81 | 0.072% |
+| `calibrated_sigmoid` | 2,925.37 | 0.019% |
+| `calibrated_money_sigmoid` | 2,924.92 | 0.034% |
+| `direct_scaled_l1` | 2,955.78 | -1.021% |
+| `lightgbm31` | 2,924.23 | 0.058% |
+| `lightgbm31_blend50` | 2,920.31 | 0.192% |
+| `lightgbm15` | 2,915.80 | 0.346% |
+| `lightgbm15_blend50` | 2,914.34 | 0.396% |
 
-Refit only required components on all labeled Train (positive-spender amount
-models use positive rows only). Fix each component's boosting rounds to the
-median number used across its five CV fits, and disable internal early stopping.
-Then predict Test. No Test training, pseudo-labeling, pretrained models or
-test-label feedback is used. Save a dictionary of ordinary scikit-learn models
-to `data/task3/models/task3_mae_cv.joblib`.
+The table shows pooled MAE over these two equal-size validation folds. Payer weighting,
+stronger classifier regularization, sigmoid calibration on an inner held-out subset,
+and direct scaled L1 regression did not yield a compelling gain in this screen.
+LightGBM L1/quantile with a fixed 50/50 blend gave a smaller improvement. Those methods
+were not promoted; they have not been compared on all five folds this round.
+LightGBM 4.7.0 was installed locally for screening only, and is not required by the
+production notebook. Preliminary arithmetic reconstruction screening was followed by
+an identity audit that corrected the count-zero rule and excluded the ambiguous
+count inverse before the full CV reported above.
 
 ### Insights and limitations for the report
 
-1. **Zero inflation and a heavy tail coexist.** The median and mean spending differ
-   sharply, making squared-error/mean-oriented reasoning unsuitable as the default
-   objective for this MAE-based task.
-2. **The old gate is only an approximation.** Returning a positive-spender median
-   whenever p>0.5 does not generally equal the overall conditional median. The
-   mixture candidate explicitly adjusts the required positive quantile with p.
-   Its accuracy still depends on probability calibration and estimated quantiles;
-   the sparse grid and zero lower-bound anchor introduce approximation error.
-3. **Median aggregation is not automatically better.** The median ensemble has
-   OOF MAE 2,927.13 versus 2,883.92 for the previous
-   arithmetic blend. These are finite fitted models, so use held-out errors.
-4. **Log handling is correct but changes optimization.** The inverse-log diagnostic
-   has OOF MAE 2,946.80 in THB. A good log-space fit alone does not
-   establish a good spending forecast in the metric's original units.
-5. **Large spenders dominate money error.** Players above 10,000 THB represent
-   13.53% of rows but contribute 62.85% of selected-model
-   OOF absolute error. Inspect both zero-spender false positives and large-spender
-   underestimates before deciding what to improve next.
-6. This is random player-level CV, not a time-based deployment study. The Test-to-ANS
-   mapping follows the team's existing row-order convention and has not been
-   independently verified against the Kaggle evaluator. Model comparisons also
-   vary some hyperparameters, so they are not pure isolated feature ablations.
+1. **Missing values can hide redundant information.** The dataset's monetary identity
+   lets us recover some inputs exactly, rather than infer them from unrelated players.
+   Preserve provenance flags and validate boundary cases before applying a formula.
+2. **Data quality helped more than the screened model swap.** The final comparison
+   changes only input reconstruction/flags while retaining the prior method and folds;
+   it does not establish individual feature importance or a causal mechanism.
+3. **Currency error remains concentrated.** Zero spenders contribute **32.10%**
+   of selected-model OOF absolute error. Players above 10,000 THB are **13.53%**
+   of rows and contribute **61.32%** of absolute error. These are residual
+   errors, not a measurement of an irreducible error floor.
+4. **This is non-nested model-selection CV.** Screening, prior experiments and final
+   selection reuse validation data. Post-selection optimism remains; results do not
+   guarantee hidden-Test improvement. Random player folds do not test temporal shift.
+   The quantile grid and estimated probabilities also approximate the ideal median.
+5. **A small team-score gain can be consistent with Task 3 progress.** The local guide
+   describes a weighted combination of all five task scores; exact weights are not
+   confirmed. The prior Task 3 CV gain (~0.00465) would change an equal-weight team
+   score by ~0.00093 if it transferred exactly to hidden Test and other tasks stayed
+   fixed. That is an illustrative calculation, not verification of Kaggle weights.
 
-### Team export and workflow
+### Team export and checks
 
-`submissions/predictions/task3.csv` contains exactly `id,task3` for all 25,889
-template IDs, in template order, with finite nonnegative amounts in THB.
-Original Test player_id and source row are retained in a local trace.
-The notebook defaults to Task 3 only (`BUILD_TRIAL_SUBMISSION=False`); the teammate
-combines tasks and submits. Optional local trial generation uses the unchanged
-shared builder. Other tasks' prediction files are not rewritten.
+Export only `submissions/predictions/task3.csv`, exactly `id,task3`: 25,889 template
+IDs with finite nonnegative THB predictions. Original Test row i maps to template
+row i by the team's existing convention; the evaluator mapping has not been
+independently verified. Keep original player IDs/source rows in a local trace.
 
-Work on `task-task3`, commit this notebook/README, metric-contract tests and the
-Task 3 prediction, push, and open a PR into `develop`. **The user merges the PR.**
-The shared Actions workflow then creates the downloadable team submission artifact.
-
-### Reproducibility and checks
+The notebook defaults to `BUILD_TRIAL_SUBMISSION=False`. Push Task 3 notebook,
+README, tests and CSV on task-task3; open a PR into develop. **The user merges**;
+the teammate combines and submits. Other tasks' predictions are unchanged.
+No Test fitting/pseudo-labeling, external dataset, pretrained model or AutoML is used.
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_task3_metric_contracts.py -v
 ```
 
-Seven dataset-free tests cover the median-vs-mean MAE contract, original-THB score,
-exactly-once inverse log, raw-THB preservation, median aggregation, an analytic
-zero-mixture median example, and rejection of undefined/nonfinite score inputs.
-The full notebook additionally checks OOF coverage, schemas, IDs and prediction values.
+**17 dataset-free tests** cover metric/median contracts, raw THB, inverse log and
+scale exactly once, weighted L1/pinball equivalence, feature schemas and target/ID
+exclusion, missing-source behavior, observed-value preservation, original missing
+counts and recovery flags, count zero and the ambiguous/nonintegral count inverse.
+Full-run checks independently recompute all 10 candidate/fold results and pooled
+metrics, confirm OOF coverage and unchanged baseline, verify hashes/ID order, and
+reload the saved model to reproduce exported predictions.
 
-Local outputs under `data/task3/outputs/`:
-`cv_summary.csv`, `cv_fold_metrics.csv`, `cv_iterations.csv`, `oof_predictions.csv`,
-`oof_error_groups.csv`, `test_prediction_trace.csv`, `cv_results.png`, and
-`run_summary.json` (versions, parameters, losses and input hashes).
+Local diagnostics under `data/task3/outputs/`: `cv_summary.csv`, `cv_fold_metrics.csv`,
+`cv_iterations.csv`, `oof_predictions.csv`, `oof_error_groups.csv`, `cv_results.png`,
+`test_prediction_trace.csv`, `run_summary.json` and screening in `probability_round/`.
+Summary includes parameters, objectives, scale/recovery rules, versions and input hashes.
 
-References: [scikit-learn quantile/median example](https://scikit-learn.org/stable/auto_examples/ensemble/plot_gradient_boosting_quantile.html),
-[HistGradientBoostingRegressor](https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.HistGradientBoostingRegressor.html),
-the supplied Task 3 datacard and course instruction pages 13, 18-19, 24-26.
+References: supplied datacard/course instructions;
+[Task 1 report example](../task1/README.md), [Task 2 report example](../task2/README.md),
+[team export contract](../../submissions/README.md), [project guide](../../doc/PROJECT_GUIDE_TH.md),
+[scikit-learn quantile/median regression](https://scikit-learn.org/stable/auto_examples/ensemble/plot_gradient_boosting_quantile.html),
+[HGB loss/sample weights](https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.HistGradientBoostingRegressor.html),
+[calibration](https://scikit-learn.org/stable/modules/calibration.html),
+[LightGBM objectives](https://lightgbm.readthedocs.io/en/stable/Parameters.html).
 
 ## ภาษาไทย
 
 ### วิธีทำและผล CV
 
-- ทำนาย `spending_30d` หน่วยบาท ใช้ Train 104,000 แถว และ Test 25,889 แถว
-  ผู้เล่นไม่จ่ายเงิน 48.12% จึงต้องพิจารณาศูนย์และยอดเงินสูงพร้อมกัน
-- ตรวจแล้วโมเดล regression ตรงใช้ `absolute_error` หรือ L1 ในหน่วยบาท
-  classifier ใช้ log loss เพื่อประมาณโอกาสจ่าย ส่วน quantile ย่อยใช้ pinball loss
-  เพื่อประกอบการหา median ของยอดรวม
-- ใช้ 5-fold CV แบบ OOF จริง seed 42 ทุกแถวได้คำทำนายจาก fold ที่ไม่ได้ใช้แถวนั้นฝึก
-  ใช้ folds เดียวกันทุกโมเดล และทำ early stopping ภายในชุดฝึกของแต่ละ fold เท่านั้น
-- โมเดลที่เลือกคือ **`zero_mixture_median`** ได้ OOF MAE **2,873.17 บาท**
-  และ NMAE score **0.785107** เทียบ mean blend เดิมบน folds เดียวกัน
-  ที่ MAE 2,883.92 บาท หรือเปลี่ยนแปลงดีขึ้น 0.373%
-- ค่าเหล่านี้เป็นผล CV ที่ใช้เลือกโมเดล ไม่ใช่คะแนน Kaggle หรือผลทดสอบอิสระ
-  และเทียบตรงกับคะแนน single holdout รุ่นก่อน 0.785811 ไม่ได้
+ทำนายยอดใช้จ่าย 30 วันเป็นบาท ใช้ Train 104,000 แถวและ Test 25,889 แถว
+ยังใช้ Notebook เดียว คงโมเดล median เดิมและ 5 folds เดียวกันทั้งหมด
+รอบนี้ปรับการเติมข้อมูลที่หาย โดยพบความสัมพันธ์ใน Train ที่ข้อมูลครบ 86,961 แถว:
 
-### Insight สำหรับรวมรายงาน
+```text
+historical_spending = avg_transaction_value × max(total_transactions, 1)
+```
 
-- MAE ต้องการ conditional median ไม่ใช่ conditional mean แต่การใช้ median รวมคำตอบ
-  จากโมเดลที่ประมาณมาไม่ได้รับประกันว่าจะชนะการเฉลี่ย จึงต้องวัดด้วย OOF MAE จริง
-- วิธี zero-mixture ให้ตอบศูนย์ถ้าโอกาสจ่ายไม่เกินครึ่ง หากเกิน ใช้ quantile ของคนจ่าย
-  ที่ระดับ `1-0.5/p` เพื่อประมาณ median ของการแจกแจงรวม แทนการใช้ median คนจ่ายตรง ๆ
-- การทดลอง target แบบ log แปลงกลับด้วย `expm1` เพียงครั้งเดียวก่อนวัดผลเป็นบาท
-  ผ่านการทดสอบ แต่ loss ใน log ไม่ใช่ loss ในบาท จึงเก็บเป็นการทดลองตรวจสอบ
-- กลุ่มยอดเงินจริงเกิน 10,000 บาทมี 13.53% ของข้อมูล
-  แต่คิดเป็น 62.85% ของ absolute error ทั้งหมดของโมเดลที่เลือก
-- แยกความต่างของโมเดลออกจากความผันผวนระหว่าง folds และรายงานข้อจำกัดของ CV
-  ที่ใช้เลือกโมเดลด้วย ไม่สรุปว่าเพิ่มคะแนน hidden Test ได้แน่นอน
+ใช้สูตรเติมเฉพาะค่าที่หายจากอีกสองค่าที่สังเกตได้ ไม่แก้ค่าที่มีอยู่และไม่ใช้ target
+กู้ยอดย้อนหลังได้ 5,354 ค่า กู้ค่าเฉลี่ยธุรกรรมได้ 5,291 ค่า
+และกู้จำนวนธุรกรรมได้ 5,268 ค่า กรณีย้อนสูตรจำนวนธุรกรรมได้อัตราส่วน 1 ยังเว้นไว้
+เพราะอาจหมายถึงจำนวน 0 หรือ 1 ส่วนค่าที่ไม่เป็นจำนวนเต็มหรือหารไม่ได้ก็ยังปล่อย missing
+เก็บจำนวน missing ก่อนเติมและเพิ่ม flag 3 ตัว จึงเป็น 70 features เทียบรุ่นเดิม 67 ตัว
 
-### ส่งต่อทีม
+ยังใช้ L1 ที่ median และ pinball loss ที่ quantile ย่อย การหาร target ด้วยสเกล s
+ต้องมีน้ำหนัก s และคูณกลับครั้งเดียว เพื่อให้ loss สอดคล้องกับ MAE หน่วยบาท
+ไม่มีการแปลง target เป็น log ในรุ่นใช้งาน และไม่นำ Test มาฝึก
 
-ใช้ Notebook เดียว คำอธิบายอังกฤษ/ไทยแยกจากโค้ด ส่งเฉพาะ
-`submissions/predictions/task3.csv` พร้อม Notebook, README และ tests
-เปิด PR เข้า `develop` ให้ผู้ใช้กด merge เอง เพื่อนรวมกับ Task อื่นและส่ง Kaggle ต่อ
-ไม่ใช้ Test ฝึก ไม่ใช้ pretrained หรือ AutoML และไม่แก้ prediction ของ Task อื่น
+รุ่นที่เลือกคือ **`reconstruct_triangle`** ได้ OOF MAE **2,768.80 บาท** / NMAE score **0.791283**
+เทียบรุ่นก่อน **2,794.51 บาท / 0.789753** ลด MAE **0.920%**
+และดีขึ้น 5 จาก 5 folds ดูผลราย fold และความผันผวนในตารางด้านบน
+จากนั้นฝึกรุ่นที่เลือกใหม่ด้วย Train ทั้งหมด โดยใช้จำนวนรอบมัธยฐานจาก CV
+
+### Insight และข้อจำกัด
+
+- ข้อมูลที่ดูเหมือนหายอาจคำนวณกลับจากคอลัมน์อื่นได้ แต่ต้องตรวจสูตรและกรณีขอบ เช่น count=0
+  และเก็บ flag เพื่อแสดงว่าค่านั้นผ่านการเติม ไม่ใช้สูตรที่เดาความหมายช่วงเวลาเองเป็นข้อเท็จจริง
+- ได้ลองปรับน้ำหนัก/ความเรียบของ payer classifier, sigmoid calibration, direct L1 และ LightGBM
+  บน 2 folds แล้ว ผลยังเล็กกว่าวิธีเติมข้อมูล จึงไม่เพิ่มความซับซ้อนเหล่านั้นในรุ่นใช้งาน
+- คนจ่ายศูนย์สร้าง 32.10% ของ error และคนจ่ายเกิน 10,000 บาทมี 13.53% ของแถว
+  แต่สร้าง 61.32% ของ error ยังสรุปไม่ได้ว่า error ที่เหลือเป็นสิ่งที่แก้ไม่ได้
+- เป็น CV ที่ใช้เลือกโมเดลและทดลองซ้ำบนข้อมูลเดียวกัน จึงอาจมองโลกดีเกินจริง ไม่ใช่คะแนน Kaggle
+  และไม่รับประกัน hidden Test การเพิ่มคะแนนรวมเพียง 0.001 อาจเกิดจากการเฉลี่ยหลาย Task
+  แต่ยังไม่ทราบน้ำหนักจริง จึงไม่ควรยืนยันว่าแต่ละ Task มีน้ำหนักเท่ากัน
+- การจับคู่ Test กับ ANS ID ยังคงใช้ลำดับแถวตามทีม ยังไม่ได้ยืนยันกับ evaluator โดยตรง
+
+### การตรวจและส่งต่อ
+
+ผ่าน tests 17 ข้อ ครอบคลุม metric, median, loss หน่วยบาท, การแปลงกลับ, การเติมข้อมูล
+กรณีศูนย์และกรณีอัตราส่วนกำกวม รวมถึงตรวจครบ 5 folds และโหลดโมเดลกลับมาตรวจ CSV
+ส่งเฉพาะ `submissions/predictions/task3.csv` พร้อม Notebook, README และ tests เข้า PR ไป develop
+ผู้ใช้กด merge เอง เพื่อนจะรวม Task อื่นและส่ง Kaggle ไม่ต้องโหลดข้อมูลเพิ่มสำหรับรอบนี้
