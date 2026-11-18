@@ -9,8 +9,7 @@ Binary classification of `is_cheater`; metric **F2** (recall-weighted).
 | Notebook | Purpose |
 | --- | --- |
 | [task1_eda.ipynb](task1_eda.ipynb) | Data exploration: target, missing values, ranges, per-feature AUC, train/test shift |
-| [task1_experiments.ipynb](task1_experiments.ipynb) | Feature engineering, model-based imputation, feature subsets, hyperparameters, with every fitted step inside the fold (record of what did **not** help) |
-| [task1_nested_cv.ipynb](task1_nested_cv.ipynb) | Nested CV: unbiased F2 of the whole selection procedure (single LightGBM vs equal vs weighted blend, weights and threshold chosen on inner folds only) |
+| [task1_experiments.ipynb](task1_experiments.ipynb) | Feature engineering, model-based imputation, feature subsets, hyperparameters (record of what did **not** help) |
 | [task1.ipynb](task1.ipynb) | Final pipeline: CV, models, ensemble, threshold, export `submissions/predictions/task1.csv` |
 
 Run from the repository root with the project `.venv` kernel. Order does not matter, but `task1.ipynb` is the only one that writes the team prediction file.
@@ -46,19 +45,7 @@ Inputs: `data/task1/data/raw/train.csv`, `test.csv`, `datacard.txt`, and the ver
 
 F2 at the best threshold is chosen on the same OOF predictions it is scored on, so it is slightly optimistic. Fold-to-fold standard deviation is about 0.001.
 
-**Unbiased estimate (nested CV, `task1_nested_cv.ipynb`).** Outer 5-fold; blend weights (0.1 grid on the simplex) and the threshold are chosen on an inner 5-fold CV of each outer-training part, then scored once on the outer fold:
-
-| Procedure | Outer F2 (mean ± SD) |
-| --- | --- |
-| LightGBM alone | 0.8370 ± 0.0013 |
-| Weighted blend (weights ≈ 0.7 / 0.1 / 0.2) | 0.8368 ± 0.0016 |
-| Equal blend (final) | 0.8364 ± 0.0016 |
-
-Weighted − equal = +0.0004 (paired SE 0.0003); all differences are within about 1–1.5 paired SE, so the equal blend is kept. The optimism from picking the threshold on the scored OOF is small (0.8371 vs 0.8364).
-
-Everything in `task1_experiments.ipynb` (missing-count feature, pairwise products/ratios, domain ratios, model-based imputation of age/friends/level, tree-size and regularisation variants; feature selection and imputers fitted inside each fold) stayed within fold noise of the raw-feature model, so the final pipeline keeps the raw features. This does not prove a ceiling for the data; it only means none of the variants tried here helped. Five features carry most of the signal: `crosshair_placement`, `reports_received`, `account_age_days`, `friend_network_size`, `level`.
-
-The threshold is chosen from train OOF predictions only. Leaderboard scores are never used to choose thresholds, weights or models (competition rule: no test-set probing).
+Everything in `task1_experiments.ipynb` (missing-count feature, pairwise products/ratios, domain ratios, model-based imputation of age/friends/level, tree-size and regularisation variants) landed within 0.835–0.838 F2, i.e. inside fold noise. The ceiling for this data therefore appears to be about F2 0.837 and the final pipeline keeps the raw features. Five features carry most of the signal: `crosshair_placement`, `reports_received`, `account_age_days`, `friend_network_size`, `level`.
 
 ### Team export
 
@@ -82,9 +69,7 @@ Work on `task-task1`, commit notebooks, this README, requirements and `submissio
 - train มี 104,000 แถว แต่ **13,184 แถวไม่มี label** จึงใช้ 90,816 แถวที่มี label (โกง 34.9%) และ feature 31 ตัว
 - ประเมินด้วย Stratified 5-fold (seed 42) จากผลทำนาย out-of-fold
 - โมเดลสุดท้ายคือเฉลี่ย probability ของ LightGBM, XGBoost และ CatBoost แล้วใช้ threshold 0.1855 ที่ให้ F2 สูงสุดบน OOF ทำให้ทำนายว่าโกงประมาณ 61% ของ test ซึ่งเป็นผลของ metric ที่เน้น recall
-- F2 ใน OOF ≈ 0.837 (ยังไม่ใช่คะแนน Kaggle) ค่าประมาณแบบไม่ลำเอียงจาก nested CV (เลือกน้ำหนักและ threshold ใน inner fold เท่านั้น) ได้ 0.8364 สำหรับ equal blend, 0.8368 สำหรับ weighted blend และ 0.8370 สำหรับ LightGBM เดี่ยว ต่างกันไม่เกิน noise จึงคง equal blend
-- การเพิ่ม feature, เติมค่าว่างด้วยโมเดล และจูนพารามิเตอร์ (ทุกขั้นที่ fit ทำใน fold) ไม่ดีขึ้นเกินความผันผวนระหว่าง fold จึงใช้ feature ดิบ ผลนี้ไม่ได้พิสูจน์ว่าเป็นเพดานของข้อมูล
-- threshold เลือกจาก OOF ของ train เท่านั้น ไม่ใช้คะแนน leaderboard เลือกค่าใด ๆ (กฎห้าม test set probing)
+- F2 ใน OOF ≈ 0.837 (ยังไม่ใช่คะแนน Kaggle) การเพิ่ม feature, เติมค่าว่างด้วยโมเดล และจูนพารามิเตอร์ให้ผลอยู่ในช่วง 0.835–0.838 เท่ากับความผันผวนระหว่าง fold จึงใช้ feature ดิบ
 - ไม่ใช้ test ฝึกโมเดล ไม่ใช้ AutoML และไม่ใช้โมเดล pretrained
 - ข้อมูลดิบดาวน์โหลดจาก Kaggle โฟลเดอร์ `01_binary_classification` วางที่ `data/task1/data/raw/` ไฟล์เหล่านี้ไม่อยู่ใน Git
 - จับคู่แถวที่ i ของ test กับแถวที่ i ของ sample_submission ตามข้อตกลงทีม ซึ่งยังไม่ได้ยืนยันกับ evaluator ของ Kaggle

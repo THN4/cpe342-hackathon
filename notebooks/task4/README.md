@@ -11,6 +11,8 @@ to the right game specialists and assist screenshot review for reward campaigns.
 | File | Purpose |
 | --- | --- |
 | [task4_game_title_detection.ipynb](task4_game_title_detection.ipynb) | Image audit, grouped CV, fine-tuning, OOF evaluation and test export |
+| [task4_colab.ipynb](task4_colab.ipynb) | Colab GPU: Kaggle downloads, 20 epochs, patience 5, Drive checkpoints and resume |
+| [README_COLAB_TH.md](README_COLAB_TH.md) | Colab setup, official data inputs, resume and team export instructions |
 | [requirements.txt](requirements.txt) | Task 4 dependencies |
 | [Test-data update notes](../../doc/TASK4_TEST_UPDATE_20261112.md) | Corrected official test IDs and filename-based alignment |
 

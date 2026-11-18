@@ -85,13 +85,8 @@ def build_tree_features(df, axis):
 
 
 def align_categories(Xa, Xb):
-    """Category levels come from the training frame `Xa` only.
-
-    Levels in `Xb` (validation/test) that were not seen in training become NaN (unknown),
-    so no information from `Xb` shapes the preprocessing.
-    """
     for c in CATS:
-        cats = sorted(set(Xa[c].dropna()))
+        cats = sorted(set(Xa[c].dropna()) | set(Xb[c].dropna()))
         Xa[c] = pd.Categorical(Xa[c], categories=cats)
         Xb[c] = pd.Categorical(Xb[c], categories=cats)
     return Xa, Xb
