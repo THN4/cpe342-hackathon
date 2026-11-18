@@ -2,7 +2,7 @@
 
 ## English
 
-Multi-class classification of `segment` (0=Casual, 1=Grinder, 2=Social, 3=Whale). Metric: **F1**. The slide does not say which average, so we optimise **macro F1** (it is the strictest of the three for the minority classes).
+Multi-class classification of `segment` (0=Casual, 1=Grinder, 2=Social, 3=Whale). Metric: **F1 (Macro)**, as stated on the Kaggle competition page; all CV and model selection use macro F1.
 
 ### Files
 
@@ -33,6 +33,7 @@ Inputs: `data/task2/data/raw/train.csv`, `test.csv`, `datacard.txt` (Kaggle *pla
 ### Method
 
 - **Axis features** (`AxisFeatures`): each numeric column is rank-gaussianised against the training fold. These columns are combined into `eng_score` and `spd_score` using weights equal to the mean difference between the two sides of each axis. Missing values are skipped and the score is rescaled by the weights that are present. All fitting happens inside each CV fold.
+- Categorical levels are taken from the training frame only (`align_categories`); unseen levels in validation/test become missing. No test data shapes preprocessing.
 - Extra features: `n_missing`, and ordinal encodings of `loyalty_tier` and `engagement_level`.
 - Models: LightGBM, XGBoost, CatBoost (native categoricals and NaN), and Logistic Regression on gaussianised features plus one-hot encoding.
 - Validation: Stratified 5-fold with seed 42 and out-of-fold predictions. The blend weights were chosen by grid search on OOF macro F1.
@@ -52,6 +53,12 @@ Inputs: `data/task2/data/raw/train.csv`, `test.csv`, `datacard.txt` (Kaggle *pla
 
 The fold-to-fold spread is about ±0.003, so the four tree models are effectively tied. The axis features add about +0.007 macro F1 over the first baseline. Per-class probability re-weighting for macro F1 was tried and **did not help** when it was validated on held-out data. The hardest class is Social (recall 0.69), which is mostly confused with Casual.
 
+### Why the score plateaus near 0.76
+
+- No row-level identities to recover missing values (e.g. `total_spending_thb` vs `avg_monthly_spending × account_age` has corr 0.07; `loyalty_tier` is not a spending cut-off).
+- **Within each class the numeric features are almost independent** (max |within-class correlation| 0.02–0.04). The data looks like each feature is drawn per class with noise, so per-feature class-conditional distributions hold nearly all the signal.
+- Consistent with that, a histogram **Naive Bayes** reaches OOF macro F1 **0.751**, only 0.006 below the GBDT blend, and all four model families land at 0.751–0.757. The remaining errors are mostly irreducible noise (Casual↔Social overlap), so more model complexity is unlikely to add much.
+
 ### Team export
 
 `submissions/predictions/task2.csv` has columns `id,task2` (integer 0–3) for all 25,889 IDs. Test row *i* is paired with sample_submission row *i*, the same convention as Tasks 1 and 3. The predicted class mix (43 / 25 / 18 / 14 %) matches the train mix.
@@ -60,9 +67,11 @@ Local diagnostics (not in Git): `data/task2/outputs/` contains `cv_summary.json`
 
 ## ภาษาไทย
 
-- จำแนกผู้เล่นเป็น 4 กลุ่ม โดยวัดผลด้วย macro F1 เพราะสไลด์ไม่ได้ระบุว่าใช้ F1 แบบไหน
+- จำแนกผู้เล่นเป็น 4 กลุ่ม metric คือ F1 (Macro) ตามหน้า Kaggle
+- รายการ category สร้างจาก train เท่านั้น ค่าที่ไม่เคยเห็นใน validation/test จะถือเป็น missing
 - ตัด `random_metric_*` ทิ้ง เพราะ datacard บอกว่าเป็น noise ใน categorical มีแค่ `loyalty_tier` กับ `engagement_level` ที่มีผล
 - กลุ่มผู้เล่นแบ่งตาม 2 แกน คือ แกนความขยันเล่น (Grinder/Whale สูง) กับแกนการใช้เงิน (Social/Whale สูง) จึงสร้าง feature `eng_score` และ `spd_score` จากค่าเฉลี่ยถ่วงน้ำหนักของ feature ตัวเลข ช่วยเพิ่ม macro F1 ได้ประมาณ 0.007
 - โมเดลสุดท้ายคือ 0.7 × LightGBM + 0.3 × CatBoost ได้ OOF macro F1 = **0.757** (ยังไม่ใช่คะแนน Kaggle)
+- feature ภายในคลาสแทบเป็นอิสระต่อกัน (corr ≤ 0.04) Naive Bayes ได้ 0.751 ใกล้ GBDT (0.757) แปลว่าใกล้เพดานของข้อมูลแล้ว ความผิดพลาดที่เหลือส่วนใหญ่เป็น noise
 - Stratified 5-fold (seed 42) และ fit feature ใน fold เท่านั้น ไม่ใช้ test ในการฝึกโมเดล
 - ทำงานใน branch `task-task2` แล้วเปิด PR เข้า `develop`
