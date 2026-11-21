@@ -1,0 +1,318 @@
+{
+  "task": "task1",
+  "date": "2026-11-21",
+  "status": "experimental_candidate_not_champion",
+  "candidate_procedure": "imputed_lgb:median_inner",
+  "selected_from": "exploratory nested 5x3 CV after the original pooled-threshold candidate failed confirmation",
+  "minimum_nested_gain_predeclared": 0.001,
+  "nested_gate_passed": false,
+  "warning": "The small nested-CV increase is exploratory and does not guarantee Kaggle improvement; candidate is not an automatically promoted champion.",
+  "data": {
+    "train.csv": "d8dbdcaf8f9d042d2490a0dfd01b730cea3112717131f7f04d573f52958941d4",
+    "test.csv": "ebbd887109474a8bc060734f21211ca316d4dcf85ef577c0aca26d91644090b1"
+  },
+  "development_screen": [
+    {
+      "model": "imputed_lgb",
+      "development_oof_f2": "0.8377727726377687",
+      "threshold": "0.1769121955720274",
+      "auc": "0.891614875620139"
+    },
+    {
+      "model": "imputed_blend",
+      "development_oof_f2": "0.8376371525074964",
+      "threshold": "0.18951038663308506",
+      "auc": "0.8919903321601688"
+    },
+    {
+      "model": "weighted4",
+      "development_oof_f2": "0.8373186322589373",
+      "threshold": "0.42912650821335024",
+      "auc": "0.8901830699347245"
+    },
+    {
+      "model": "masked_augmentation",
+      "development_oof_f2": "0.8372564470396486",
+      "threshold": "0.18227197369162831",
+      "auc": "0.8905616337541763"
+    },
+    {
+      "model": "equal_current_imputed_blend",
+      "development_oof_f2": "0.837226540451952",
+      "threshold": "0.20515524648012384",
+      "auc": "0.8919320923419434"
+    },
+    {
+      "model": "weighted2",
+      "development_oof_f2": "0.8372141893586589",
+      "threshold": "0.308531865720185",
+      "auc": "0.890567063158188"
+    },
+    {
+      "model": "equal_current_imputed_lgb",
+      "development_oof_f2": "0.8370574892663301",
+      "threshold": "0.18521208851483117",
+      "auc": "0.8920054676448863"
+    },
+    {
+      "model": "raw_lightgbm",
+      "development_oof_f2": "0.8367562731302616",
+      "threshold": "0.19638629597321913",
+      "auc": "0.8905136317881885"
+    },
+    {
+      "model": "hist_gradient",
+      "development_oof_f2": "0.8362528662977184",
+      "threshold": "0.1675872235962873",
+      "auc": "0.889160442439249"
+    },
+    {
+      "model": "current_blend",
+      "development_oof_f2": "0.8361946122005834",
+      "threshold": "0.20245491108142707",
+      "auc": "0.8908140218584438"
+    },
+    {
+      "model": "lightgbm_engineered",
+      "development_oof_f2": "0.8356760036404086",
+      "threshold": "0.19420927997200624",
+      "auc": "0.8886902555517281"
+    },
+    {
+      "model": "lightgbm_smooth",
+      "development_oof_f2": "0.8332656459407871",
+      "threshold": "0.21408229054920827",
+      "auc": "0.8863364197086332"
+    },
+    {
+      "model": "lightgbm_key5",
+      "development_oof_f2": "0.8290553728509933",
+      "threshold": "0.17691715655861834",
+      "auc": "0.8676839464409049"
+    },
+    {
+      "model": "copula8",
+      "development_oof_f2": "0.821885695531905",
+      "threshold": "0.20776496326170274",
+      "auc": "0.8519771849008625"
+    },
+    {
+      "model": "copula1",
+      "development_oof_f2": "0.8203594387135323",
+      "threshold": "0.15096989656054274",
+      "auc": "0.8421665910850952"
+    },
+    {
+      "model": "copula4",
+      "development_oof_f2": "0.8200213341011865",
+      "threshold": "0.15346296198912676",
+      "auc": "0.8480197378256326"
+    },
+    {
+      "model": "hist128",
+      "development_oof_f2": "0.8198816692801328",
+      "threshold": "0.13239150333175606",
+      "auc": "0.8501623778542462"
+    },
+    {
+      "model": "hist64",
+      "development_oof_f2": "0.8166784693261993",
+      "threshold": "0.13825806867033802",
+      "auc": "0.8454723604828205"
+    },
+    {
+      "model": "spline16",
+      "development_oof_f2": "0.813392909636075",
+      "threshold": "0.13469360083217105",
+      "auc": "0.8458384218367863"
+    },
+    {
+      "model": "extra_trees",
+      "development_oof_f2": "0.8105707232354957",
+      "threshold": "0.24402386257533315",
+      "auc": "0.8578173365787735"
+    },
+    {
+      "model": "hist32",
+      "development_oof_f2": "0.8100030736431827",
+      "threshold": "0.15569757022566996",
+      "auc": "0.8344375177451661"
+    },
+    {
+      "model": "spline8",
+      "development_oof_f2": "0.8044310329061671",
+      "threshold": "0.1554773454250188",
+      "auc": "0.8307565476912048"
+    }
+  ],
+  "confirmation": {
+    "split_seed": 20261121,
+    "development_rows": 72652,
+    "holdout_rows": 18164,
+    "selection": {
+      "model": "imputed_lgb",
+      "development_oof_f2": 0.8377727726377687,
+      "threshold": 0.1769121955720274,
+      "auc": 0.891614875620139,
+      "baseline_model": "current_blend",
+      "baseline_threshold": 0.20245491108142707,
+      "promotion_rule": "candidate confirmation-holdout F2 must exceed current baseline by at least 0.001; no further tuning on holdout",
+      "holdout_opened": false
+    },
+    "models": [
+      {
+        "model": "current_blend",
+        "threshold": 0.20245491108142707,
+        "f2": 0.8356844446855841,
+        "precision": 0.5365789932067584,
+        "recall": 0.9710007880220646,
+        "auc": 0.8924067650017392,
+        "rows": 18164
+      },
+      {
+        "model": "imputed_lgb",
+        "threshold": 0.1769121955720274,
+        "f2": 0.8348819046080095,
+        "precision": 0.5276146710918219,
+        "recall": 0.9771473601260835,
+        "auc": 0.8931031234116962,
+        "rows": 18164
+      }
+    ],
+    "f2_delta": -0.0008025400775746316,
+    "paired_bootstrap_delta_ci95": [
+      -0.0027095680302103493,
+      0.0011628941436812082
+    ],
+    "promotion_minimum_delta": 0.001,
+    "promote": false,
+    "warning": "Confirmation used once after freezing development selection; no subsequent tuning on it."
+  },
+  "nested_protocol": {
+    "outer_folds": 5,
+    "inner_folds": 3,
+    "outer_seed": 342,
+    "inner_seed": 7,
+    "gate_min_f2_gain": 0.001,
+    "gate_min_winning_folds": 4,
+    "selection_note": "Exploratory nested CV after the original candidate failed confirmation. Not a new independent holdout; no changes to original confirmation result."
+  },
+  "nested_results": [
+    {
+      "procedure": "imputed_lgb:median_inner",
+      "pooled_outer_f2": "0.8376209875942067",
+      "gain_vs_reference": "0.0008259272227647552",
+      "fold_f2_std": "0.0021649694943885974",
+      "winning_folds": "5",
+      "eligible": "False"
+    },
+    {
+      "procedure": "imputed_lgb:pooled_f2",
+      "pooled_outer_f2": "0.8375781368286722",
+      "gain_vs_reference": "0.0007830764572303028",
+      "fold_f2_std": "0.002250333190000284",
+      "winning_folds": "5",
+      "eligible": "False"
+    },
+    {
+      "procedure": "imputed_lgb:expected_f2",
+      "pooled_outer_f2": "0.83749708401825",
+      "gain_vs_reference": "0.0007020236468080476",
+      "fold_f2_std": "0.002092453025929705",
+      "winning_folds": "4",
+      "eligible": "False"
+    },
+    {
+      "procedure": "raw_lgb:expected_f2",
+      "pooled_outer_f2": "0.8373136998704235",
+      "gain_vs_reference": "0.0005186394989815657",
+      "fold_f2_std": "0.0019160450964072347",
+      "winning_folds": "4",
+      "eligible": "False"
+    },
+    {
+      "procedure": "raw_lgb:median_inner",
+      "pooled_outer_f2": "0.8369371317368507",
+      "gain_vs_reference": "0.00014207136540878018",
+      "fold_f2_std": "0.0013111819927688758",
+      "winning_folds": "3",
+      "eligible": "False"
+    },
+    {
+      "procedure": "raw_lgb:pooled_f2",
+      "pooled_outer_f2": "0.8368697325671285",
+      "gain_vs_reference": "7.46721956865759e-05",
+      "fold_f2_std": "0.0014232300092504892",
+      "winning_folds": "3",
+      "eligible": "False"
+    },
+    {
+      "procedure": "raw_blend:pooled_f2",
+      "pooled_outer_f2": "0.8367950603714419",
+      "gain_vs_reference": "0.0",
+      "fold_f2_std": "0.0019653574581767735",
+      "winning_folds": "0",
+      "eligible": "False"
+    },
+    {
+      "procedure": "raw_blend:median_inner",
+      "pooled_outer_f2": "0.8367149549627436",
+      "gain_vs_reference": "-8.010540869829441e-05",
+      "fold_f2_std": "0.0023008178693395835",
+      "winning_folds": "3",
+      "eligible": "False"
+    },
+    {
+      "procedure": "raw_blend:expected_f2",
+      "pooled_outer_f2": "0.8366120337361969",
+      "gain_vs_reference": "-0.0001830266352450538",
+      "fold_f2_std": "0.0024852294987715",
+      "winning_folds": "3",
+      "eligible": "False"
+    }
+  ],
+  "paired_bootstrap": {
+    "candidate": "imputed_lgb:median_inner",
+    "paired_bootstrap_delta_ci95": [
+      1.4761929016893357e-06,
+      0.0016235963264265823
+    ],
+    "bootstrap_samples": 5000,
+    "note": "Descriptive paired bootstrap after exploratory procedure selection, not a post-selection-adjusted confidence interval."
+  },
+  "actions_comparison": {
+    "run24": {
+      "run_id": 44613062504,
+      "head_sha": "d62149d333c8df06e778cda4e7018a2d7ab76f9c",
+      "url": "https://github.com/THN4/cpe342-hackathon/actions/runs/44613062504",
+      "user_reported_kaggle_score": 0.76225
+    },
+    "run25": {
+      "run_id": 44892128977,
+      "head_sha": "cd9eba1a82fcb2ecf54d99bb4cbb5ab4780cfc8d",
+      "url": "https://github.com/THN4/cpe342-hackathon/actions/runs/44892128977",
+      "user_reported_kaggle_score": 0.76196
+    },
+    "rows": 25889,
+    "changed_predictions": {
+      "task1": 167,
+      "task2": 0,
+      "task3": 0,
+      "task4": 0,
+      "task5": 0
+    },
+    "score_to_run_mapping": "User reported older/newer scores; latest two successful Actions compared.",
+    "previous_task1_matches_run24": true
+  },
+  "versions": {
+    "numpy": "2.5.4",
+    "pandas": "3.1.1",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "lightgbm": "4.7.0",
+    "xgboost": "3.4.1",
+    "catboost": "1.2.10"
+  },
+  "test_used_for_fitting_or_selection": false,
+  "combined_submission_created": false
+}
