@@ -124,6 +124,25 @@ def best_f2_threshold(y, probability):
     return float(thresholds[best]), float(scores[best])
 
 
+def best_macro_f2_threshold(y, probability):
+    """Maximize mean F2 over classes 0 and 1, keeping tied probabilities together."""
+    y, p = np.asarray(y), np.asarray(probability, dtype=float)
+    if y.ndim != 1 or y.shape != p.shape or set(np.unique(y)) != {0, 1}:
+        raise ValueError("Macro F2 calibration requires matching vectors and both binary classes.")
+    if not np.isfinite(p).all() or ((p < 0) | (p > 1)).any():
+        raise ValueError("Invalid probabilities.")
+    order = np.argsort(-p, kind="stable")
+    p, y = p[order], y[order].astype(int)
+    cuts = np.flatnonzero(np.r_[p[:-1] != p[1:], True])
+    tp = np.r_[0, np.cumsum(y)[cuts]]
+    fp = np.r_[0, cuts + 1] - tp
+    fn, tn = y.sum() - tp, (y == 0).sum() - fp
+    positive = 5 * tp / (5 * tp + 4 * fn + fp)
+    negative = 5 * tn / (5 * tn + 4 * fp + fn)
+    thresholds = np.r_[np.nextafter(p[0], np.inf), p[cuts]]
+    return float(thresholds[np.argmax(positive + negative)])
+
+
 def expected_f2_threshold(raw_probability, calibrated_probability):
     """Maximize expected F2, keeping equal-probability observations together."""
     p = np.asarray(raw_probability, dtype=float)
