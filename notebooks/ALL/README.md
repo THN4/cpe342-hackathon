@@ -26,6 +26,11 @@ competition pages required access unavailable from the local agent, so compare
 this record with the organizer's current Evaluation and Rules pages.
 The previous team predictions remain recoverable at commit `69bab76`.
 
+The reviewed CSV changes are Task 1's Macro F2 cutoff and Task 3's validated
+quantile blend. The production exports are documented in the
+[Task 1 README](../task1/README.md) and [Task 3 README](../task3/README.md).
+The studies leave the Task 2, 4 and 5 CSVs at their prior versions.
+
 ## Existing all-task notebook
 
 Open `all_tasks.ipynb` with the repository's `.venv-task4` Python kernel and run the cells in order. Alternatively, run from the repository root:

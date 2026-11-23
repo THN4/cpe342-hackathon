@@ -1,7 +1,6 @@
 """Tune one tabular task on Train and compare with the team model on a reserved split."""
 
 import argparse
-import ast
 import hashlib
 import json
 import os
@@ -16,7 +15,6 @@ import lightgbm as lgb
 import numpy as np
 import optuna
 import pandas as pd
-from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
 from sklearn.metrics import f1_score, fbeta_score, mean_absolute_error
 from sklearn.model_selection import train_test_split
 from threadpoolctl import threadpool_limits
@@ -141,80 +139,6 @@ def task2_components(train, y, fit, evaluate):
     return {"current_axis_blend": reference}, candidate
 
 
-def task3_helpers(train):
-    """Reuse definitions from the existing notebook without executing its workflow."""
-    path = ROOT / "notebooks/task3/task3.ipynb"
-    cells = json.loads(path.read_text(encoding="utf-8"))["cells"]
-    scope = {
-        "np": np, "pd": pd, "SEED": 42,
-        "BASE_FEATURES": [c for c in train if c not in ("player_id", "spending_30d")],
-        "CATEGORICAL": ["primary_game", "platform", "segment"],
-        "HistGradientBoostingClassifier": HistGradientBoostingClassifier,
-        "HistGradientBoostingRegressor": HistGradientBoostingRegressor,
-    }
-    for index in (16, 25):
-        tree = ast.parse("".join(cells[index]["source"]))
-        nodes = [node for node in tree.body if isinstance(node, ast.FunctionDef) or (
-            isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id in
-            {"POSITIVE_PARAMS", "QUANTILE_LEVELS", "EXTRA_CATEGORICAL"} for t in node.targets))]
-        exec(compile(ast.Module(body=nodes, type_ignores=[]), str(path), "exec"), scope)
-    return scope
-
-
-def task3_features(train, fit, scope):
-    columns = ["historical_spending", "avg_transaction_value", "total_transactions"]
-    known = train.iloc[fit][columns].dropna()
-    if known.empty or not np.allclose(
-        known.historical_spending, known.avg_transaction_value * known.total_transactions.clip(lower=1),
-        rtol=1e-10, atol=1e-8,
-    ):
-        raise ValueError("The reconstruction identity failed on fitting rows.")
-    return scope["make_features"](train, "reconstruct_triangle")
-
-
-def task3_lgb_prediction(fit_x, fit_y, eval_x, scale, eval_scale, params, levels, categories):
-    Xa, Xb = fit_x.copy(), eval_x.copy()
-    for col in categories:
-        dtype = pd.CategoricalDtype(sorted(Xa[col].dropna().unique()))
-        Xa[col], Xb[col] = Xa[col].astype(dtype), Xb[col].astype(dtype)
-    positive = fit_y > 0
-    settings = lgb_settings(params)
-    clf = lgb.LGBMClassifier(**settings).fit(Xa, positive)
-    p = clf.predict_proba(Xb)[:, 1]
-    columns = [np.zeros(len(Xb))]
-    for q in levels:
-        loss = {"objective": "regression_l1"} if q == .5 else {"objective": "quantile", "alpha": q}
-        model = lgb.LGBMRegressor(**settings, **loss)
-        model.fit(Xa.iloc[positive], fit_y[positive] / scale[positive], sample_weight=scale[positive])
-        columns.append(np.maximum(0., model.predict(Xb)))
-    values = np.sort(np.column_stack(columns), axis=1)
-    grid = np.r_[0., levels]
-    alpha = np.clip(1 - .5 / np.maximum(p, 1e-12), 0., .5)
-    lower = np.clip(np.searchsorted(grid, alpha, side="right") - 1, 0, len(grid) - 2)
-    weight = (alpha - grid[lower]) / (grid[lower + 1] - grid[lower])
-    row = np.arange(len(Xb))
-    return np.where(p <= .5, 0., ((1-weight)*values[row, lower] + weight*values[row, lower+1]) * eval_scale)
-
-
-def task3_components(train, y, fit, evaluate):
-    scope = task3_helpers(train)
-    X = task3_features(train, fit, scope)
-    fit_x, eval_x = X.iloc[fit], X.iloc[evaluate]
-    scope["GROUP_COLUMNS"] = {"reconstruct_triangle": X.columns.tolist()}
-    bundle = scope["build_candidate"]("reconstruct_triangle", fit_x, pd.Series(y[fit], index=fit_x.index), {})
-    reference = scope["predict_candidate"](bundle, eval_x)
-    scale, eval_scale = (scope["spending_scale"](frame) for frame in [fit_x, eval_x])
-
-    def candidate(params):
-        params = params.copy()
-        weight = params.pop("histogram_weight")
-        prediction = task3_lgb_prediction(fit_x, y[fit], eval_x, scale, eval_scale, params,
-                                          scope["QUANTILE_LEVELS"], scope["CATEGORICAL"])
-        return weight * reference + (1 - weight) * prediction
-
-    return {"current_reconstruct_triangle": reference}, candidate
-
-
 def aligned_scores(task, y, predictions):
     if task == "task1":
         return macro_f2(y, predictions)
@@ -230,7 +154,12 @@ def run(task, n_trials, source, output):
     if task != "task1" and len(y) != len(train):
         raise ValueError(f"{task} has missing training labels.")
     fitting, calibration, selection, development, confirmation = splits_for(y, task)
-    components = {"task1": task1_components, "task2": task2_components, "task3": task3_components}[task]
+    if task == "task3":
+        sys.path.insert(0, str(ROOT / "notebooks/task3"))
+        from task3_optuna import task3_components
+        components = task3_components
+    else:
+        components = {"task1": task1_components, "task2": task2_components}[task]
     output.mkdir(parents=True, exist_ok=False)
     print(f"{task}: fitting references and {n_trials} Optuna trials", flush=True)
     with threadpool_limits(limits=THREADS):
