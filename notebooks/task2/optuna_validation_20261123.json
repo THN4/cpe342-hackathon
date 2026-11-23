@@ -1,0 +1,40 @@
+{
+  "task": "task2",
+  "metric": "Macro F1",
+  "train_sha256": "0cdaa5fad6c17a7f27d965b988cd72f6113a1a53c1f88bcf5d12c25128249f48",
+  "optuna_version": "5.1.0",
+  "seed": 342,
+  "trials": 16,
+  "best_params": {
+    "learning_rate": 0.021155418696247444,
+    "n_estimators": 300,
+    "num_leaves": 63,
+    "min_child_samples": 70,
+    "reg_lambda": 0.012574785972990282,
+    "colsample_bytree": 0.8439269193078361
+  },
+  "rows": {
+    "fit": 62400,
+    "threshold_calibration": 0,
+    "selection": 20800,
+    "confirmation": 20800
+  },
+  "selection_score": 0.7597637031540068,
+  "selection_references": {
+    "current_axis_blend": 0.7593649994846843
+  },
+  "confirmation_score": 0.7576228915478576,
+  "confirmation_references": {
+    "current_axis_blend": 0.7572036534762814
+  },
+  "gain_vs_best_confirmation_reference": 0.0004192380715761779,
+  "note": "Reserved within this study. Earlier experiments used overlapping Train rows; no Kaggle score measured.",
+  "paired_fixed_holdout_gain_interval_95pct": [
+    -0.0014325179611994643,
+    0.00216678563813445
+  ],
+  "interval_note": "Conditional on the fixed paired predictions and this holdout; includes no uncertainty from refitting.",
+  "comparison_reference": "current_axis_blend",
+  "decision": "retain_existing_task2_csv",
+  "reason": "The paired holdout interval includes zero."
+}
