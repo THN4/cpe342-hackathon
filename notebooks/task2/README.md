@@ -1,5 +1,24 @@
 # Task 2 — Player Segment Classification
 
+## 23 November 2026 update — Optuna
+
+Using the supplied Train snapshot, we tuned the LightGBM member of the
+0.7 LightGBM / 0.3 CatBoost blend in 16 trials. Axis features and category
+levels were fitted inside the fitting partition. The baseline uses inner
+early stopping and the candidate uses the searched fixed tree count. Both
+use the same CatBoost predictions within each split.
+
+On the 20,800 rows reserved from the search, Macro F1 moved from
+**0.757204 to 0.757623**. The fixed-prediction paired interval for the gain
+was **−0.001433 to +0.002167**. The change may be due to validation sampling,
+so the existing Task 2 CSV is retained. The [run record](optuna_validation_20261123.json)
+contains the Train hash, split sizes and chosen settings. Reproduction uses
+`notebooks/ALL/optuna_tabular.py task2 --trials 16 --data-dir "<Task 2 folder>"`
+on the combined branch.
+
+**ภาษาไทย:** ทดลองปรับ LightGBM 16 ชุด ผล Macro F1 บนชุดกันไว้เพิ่มเพียง
+0.000419 และช่วงความไม่แน่นอนคร่อมศูนย์ จึงเก็บ CSV เดิมไว้
+
 ## English
 
 Multi-class classification of `segment` (0=Casual, 1=Grinder, 2=Social, 3=Whale). Metric: **F1 (Macro)**, as stated on the Kaggle competition page; all CV and model selection use macro F1.

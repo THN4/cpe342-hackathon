@@ -1,5 +1,41 @@
 # Task 1: Anti-Cheat Pre-Filter
 
+## 23 November 2026 update — Macro F2
+
+The team records **Macro F2 over classes 0 and 1** as the competition metric in
+[`ALL_Kaggle.ipynb`](../ALL/ALL_Kaggle.ipynb). The competition pages could not be
+read directly from this environment. This update keeps the imputed LightGBM
+model and changes the threshold objective from Binary F2 to Macro F2.
+
+| Procedure | Macro F2 on reserved Train rows |
+| --- | ---: |
+| Imputed LightGBM, prior binary threshold policy | 0.735106 |
+| Imputed LightGBM, Macro F2 threshold | **0.782563** |
+| Fixed raw blend, Macro F2 threshold | 0.783558 |
+| Optuna-tuned raw blend, Macro F2 threshold | 0.779799 |
+
+The same imputed model improved by **0.047457** on 18,164 reserved rows
+(paired bootstrap interval 0.04115–0.05385, conditional on the fitted models
+and this holdout). The 16-trial Optuna blend scored below the fixed blend, so
+this change retains the imputed model and corrects only its decision rule.
+The holdout was reserved from the current search and overlaps historical
+Train experiments. The change has no observed Kaggle score.
+
+Run [`task1.ipynb`](task1.ipynb) to calibrate on pooled three-fold Train OOF
+probabilities and generate the revised team CSV. This run selected cutoff
+**0.38450662** and exported 25,889 rows, including 10,503 positives.
+The [validation record](task1_macro_validation_20261123.json) contains the
+split, comparisons and tuning settings. The prior CSV can be recovered from
+[`69bab76`](https://github.com/THN4/cpe342-hackathon/blob/69bab76/submissions/predictions/task1.csv).
+
+**ภาษาไทย:** รุ่นนี้ใช้โมเดลเดิม แต่เลือก threshold ด้วย Macro F2 ทำให้คะแนน
+ชุดกันไว้เพิ่มจาก 0.735106 เป็น 0.782563 ส่วน blend ที่จูน Optuna แพ้ blend เดิม
+ที่ใช้ Macro F2 จึงยังเก็บโมเดลเดิม ผลคะแนน Kaggle ของ CSV ใหม่นี้ยังไม่ทราบครับ
+
+## Historical experiment — 21 November 2026
+
+The results below used Binary F2. They document the previous model and CSV.
+
 ## English
 
 **Experimental candidate, not a confirmed replacement for the previous best submission.** Exploratory nested F2 improves by 0.000826, below our minimum promotion gain of 0.001. The earlier pooled-threshold variant failed confirmation. This candidate has no measured Kaggle score yet.
