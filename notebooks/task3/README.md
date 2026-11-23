@@ -1,5 +1,47 @@
 # Task 3 - Monthly Spending Prediction: reconstructing missing inputs
 
+## 23 November 2026 update — validated quantile blend
+
+Optuna selected a **75% weighted LightGBM quantile mixture / 25% existing
+`reconstruct_triangle`** blend after 14 trials. Both use the same row-level
+monetary reconstruction. The LightGBM model uses pinball loss for lower
+quantiles and L1 for the median, in THB-equivalent terms through
+`sample_weight=scale`. Both restore the original currency scale once.
+
+| Procedure | MAE on reserved Train (THB) | NMAE score |
+| --- | ---: | ---: |
+| Existing `reconstruct_triangle` | 2,840.00 | 0.787495 |
+| Selected 75/25 blend | **2,824.44** | **0.788413** |
+
+The 20,800 scoring rows were reserved during the search. The NMAE gain was
+**0.000918**, with a fixed-prediction paired interval **0.000347–0.001461**.
+The result compares against the repository's reconstruction baseline. Its
+split differs from the earlier CatBoost-blend CV and overlaps historical
+development data. The [validation record](optuna_validation_20261123.json)
+contains the Train hash, settings and earlier reference iteration budgets.
+
+After installing [Task 3 requirements](requirements.txt), refit with:
+
+```powershell
+.\.venv\Scripts\python.exe notebooks/task3/task3_optuna.py --publish
+```
+
+The script checks Train against the validation record, refits before opening
+Test, checks the template IDs and writes the Task 3 CSV. A run also stores the
+previous CSV, model and trace in a timestamped ignored directory. Omit
+`--publish` to generate a local candidate only. The notebook below still
+reproduces the prior reconstruction baseline. Its export is saved separately
+from the team CSV. The exported blend changed 13,011 of 25,889 values.
+The refitted histogram component reproduced the previous CSV to the export
+precision, and reloaded models reproduced the new blend. Kaggle performance
+for the new blend is unmeasured.
+
+**ภาษาไทย:** รุ่นผสมลด MAE บนชุดกันไว้ 15.56 บาท และเพิ่ม NMAE 0.000918
+จึงนำมา refit บน Train ทั้งหมด ใช้สคริปต์ข้างบนเพื่อสร้างไฟล์ทีม รุ่นก่อน
+และ validation ของรุ่นก่อนยังเก็บไว้ครับ
+
+## Historical reconstruction baseline
+
 ## English
 
 Predict next-30-day spending (`spending_30d`) in THB. Use one
