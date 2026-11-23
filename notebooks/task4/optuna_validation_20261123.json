@@ -1,0 +1,23 @@
+{
+  "metric": "Macro F1",
+  "mode": "frozen_efficientnet_head",
+  "trials": 12,
+  "train_rows": 31546,
+  "image_groups": 31546,
+  "fitting_rows": 18927,
+  "selection_rows": 6309,
+  "confirmation_rows": 6310,
+  "best_params": {
+    "C": 0.0034604401852817916,
+    "weight_exponent": 0.23096728629607655
+  },
+  "selection_macro_f1": 0.8221356451626576,
+  "fixed_frozen_head_confirmation_macro_f1": 0.7932556734552364,
+  "tuned_frozen_head_confirmation_macro_f1": 0.8170255715164233,
+  "gain_vs_frozen_head": 0.0237698980611869,
+  "note": "Fixed frozen head is this study's reference. The team's fine-tuned model has no paired score on this split.",
+  "train_csv_sha256": "328c6d4affd925d0f562113c54e208c84ad834f6ffa6421766232d42e1bdef32",
+  "encoder_weights": "EfficientNet_B0_Weights.IMAGENET1K_V1",
+  "torch_version": "2.7.1+cu126",
+  "gpu": "NVIDIA GeForce RTX 3050 Laptop GPU"
+}

@@ -1,5 +1,39 @@
 # Task 4 — Game Title Detection
 
+## 23 November 2026 update — frozen EfficientNet experiment
+
+The supplied image archive contains 31,546 labeled Train screenshots and 25,889
+Test screenshots. Its `test.csv` hash matches the corrected ID/file-name release
+documented below. The experiment opened only `train.csv` and the referenced
+`train/` images. EfficientNet-B0 used permitted ImageNet weights, with no parameter
+updates during feature extraction. A 12-trial Optuna study tuned logistic
+regularization and class weights on fixed embeddings. Pixel hashes grouped
+duplicates before splitting Train; the scaler fitted only the fitting partition.
+
+On 6,310 reserved Train images, Macro F1 rose from **0.793256** with the fixed
+frozen head to **0.817026** with the tuned head. Several capped logistic fits
+reported a convergence warning at 250 iterations. The team's fine-tuned B0
+previously reported **0.959766** on its separate 3-fold CV. We have no paired
+comparison showing a gain over that team model, so the existing Task 4 CSV is
+retained. See [the run record](optuna_validation_20261123.json).
+
+Install the regular Task 4 requirements and `optuna==5.1.0`, then run with GPU:
+
+```powershell
+python notebooks/task4/optuna_task4.py --image-zip "<official archive.zip>" --trials 12
+```
+
+For a CPU experiment, pass `--train-artifact-dir` with the existing team's
+`run_metadata.json`, `fold_assignments.csv`, `oof_predictions.csv` and
+`oof_probabilities.npy` to evaluate small class decision offsets. This mode
+requires Train OOF artifacts from the same model run and uses grouped
+calibration within each fold. It does not require access to Test images or
+Test probabilities. No offsets were promoted in this round.
+
+**ภาษาไทย:** การจูนหัวจำแนกบน EfficientNet ที่ตรึงน้ำหนักช่วยให้ Macro F1
+ของรุ่นทดลองเพิ่มเป็น 0.817026 แต่ยังไม่มีผลบนชุดเดียวกันที่ชนะโมเดลทีม
+ที่ fine-tune จึงเก็บ CSV เดิมไว้
+
 ## English
 
 Five-class screenshot classification. Metric: **Macro F1**, with the numeric class mapping
