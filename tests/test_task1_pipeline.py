@@ -87,6 +87,16 @@ class Task1PipelineTests(unittest.TestCase):
         self.assertAlmostEqual(score, expected)
         self.assertAlmostEqual(fbeta_score(y, p >= t, beta=2), expected)
 
+    def test_macro_f2_threshold_matches_bruteforce_with_ties(self):
+        y = np.array([0, 0, 0, 0, 0, 0, 1, 1])
+        p = np.array([.1, .1, .2, .2, .3, .5, .2, .6])
+        cutoffs = np.r_[np.unique(p), np.nextafter(p.max(), np.inf)]
+        def macro(cutoff):
+            return fbeta_score(y, p >= cutoff, beta=2, average="macro")
+        threshold = pipeline.best_macro_f2_threshold(y, p)
+        self.assertAlmostEqual(macro(threshold), max(map(macro, cutoffs)))
+        self.assertGreater(macro(threshold), macro(pipeline.best_f2_threshold(y, p)[0]))
+
     def test_expected_f2_keeps_ties_together_and_matches_expected_confusion(self):
         p = np.array([0.9, 0.5, 0.5, 0.1])
         calibrated = np.array([0.95, 0.6, 0.6, 0.05])

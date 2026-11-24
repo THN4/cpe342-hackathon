@@ -1,5 +1,38 @@
 # All five tasks
 
+## Optuna validation — 23 November 2026
+
+Use the tabular script to tune on the provided `train.csv` for Task 1, 2 or 3.
+It keeps a reserved Train split out of the search and returns a run report
+under `notebooks/ALL/runs/`. Specify `--data-dir` for a dataset outside the repo.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r notebooks/ALL/requirements-optuna.txt
+.\.venv\Scripts\python.exe notebooks/ALL/optuna_tabular.py task1 --trials 16
+.\.venv\Scripts\python.exe notebooks/ALL/optuna_tabular.py task2 --trials 16 --data-dir "<Task 2 folder>"
+.\.venv\Scripts\python.exe notebooks/ALL/optuna_tabular.py task3 --trials 14
+```
+
+Task 4 uses [its own script](../task4/optuna_task4.py) and reads either Train
+OOF artifacts or the labeled half of the official image archive. Task 5 has no
+labeled validation set in the dataset recorded by the team. The current
+notebooks require an explicit organizer exception before fitting on its Test
+file. Read the [competition rules](https://www.kaggle.com/competitions/player-intelligence-system-cpe-342-ml/rules)
+before enabling that mode.
+
+The working metrics are Macro F2, Macro F1, NMAE, Macro F1 and Macro F3,
+respectively, as recorded in [ALL_Kaggle.ipynb](ALL_Kaggle.ipynb). The current
+competition pages required access unavailable from the local agent, so compare
+this record with the organizer's current Evaluation and Rules pages.
+The previous team predictions remain recoverable at commit `69bab76`.
+
+The reviewed CSV changes are Task 1's Macro F2 cutoff and Task 3's validated
+quantile blend. The production exports are documented in the
+[Task 1 README](../task1/README.md) and [Task 3 README](../task3/README.md).
+The studies leave the Task 2, 4 and 5 CSVs at their prior versions.
+
+## Existing all-task notebook
+
 Open `all_tasks.ipynb` with the repository's `.venv-task4` Python kernel and run the cells in order. Alternatively, run from the repository root:
 
 ```powershell
