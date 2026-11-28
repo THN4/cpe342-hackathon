@@ -1,5 +1,6 @@
 # Downloaded datasets and model outputs are local artifacts, not source code.
 data/**/data/raw/**
+!data/**/data/raw/.gitkeep
 data/**/data/processed/**
 data/**/outputs/**
 data/**/models/**
