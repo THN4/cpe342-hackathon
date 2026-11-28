@@ -1,0 +1,40 @@
+# Downloaded datasets and model outputs are local artifacts, not source code.
+data/**/data/raw/**
+!data/**/data/raw/.gitkeep
+data/**/data/processed/**
+data/**/outputs/**
+data/**/models/**
+data/sample_submission.csv
+
+# Locally generated Kaggle submission
+submissions/output/
+
+# Python and notebook artifacts
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# Task 4 environment and local development files
+.task4-deps/
+.venv-task4/
+**/__pycache__/
+**/.ipynb_checkpoints/
+task4_outputs/
+.env
+.env.*
+!.env.example
+
+# Temporary notebook execution and validation files
+/tmp/
+
+# CatBoost training logs
+catboost_info/
+
+# Reproducible Task 5 threshold experiment outputs
+submissions/predictions/experiments/
+# Local-only comparison archives and report artifacts; do not push to the project branch.
+/outputs/
+/submissions/ci_archive_rounds/
+/CPE342_Task_Notebooks_for_Report_2026-11-25.zip
