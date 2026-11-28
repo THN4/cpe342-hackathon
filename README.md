@@ -25,13 +25,9 @@ submissions/
 
 ข้อมูลดิบที่ดาวน์โหลดมาเก็บใน `data/<task>/data/raw/` และไม่ควรเขียนทับ แนะนำเก็บข้อมูลขนาดใหญ่ไว้ในเครื่องและไม่ commit เข้า Git เพื่อให้ repository ใช้ง่าย; สมาชิกให้ดาวน์โหลดจาก Kaggle/แหล่งที่รายวิชาอนุญาต หากทีมตั้งใจให้ Git จัดการข้อมูล ให้ตกลงใช้ Git LFS ก่อนเพิ่มไฟล์
 
-## เตรียมพื้นที่ทำงาน
+## ทำงานใน Notebook
 
-```powershell
-New-Item -ItemType Directory -Force src/task1,src/task2,src/task3,src/task4,src/task5,notebooks/task1,notebooks/task2,notebooks/task3,notebooks/task4,notebooks/task5,submissions
-```
-
-ทำ EDA, train, evaluate และ predict ใน Notebook ของ Task ที่เกี่ยวข้อง โดยให้ Notebook บันทึก prediction ตามรูปแบบใน [คู่มือ submissions](submissions/README.md) ห้ามใช้ Test ฝึกโมเดลตามกติกาโครงงาน และควรตรวจคำชี้แจงล่าสุดสำหรับ Task 5
+ใช้ Notebook หลักแยกตามงานใน `notebooks/taskX/taskX.ipynb` โดยไม่ต้องสร้างโฟลเดอร์ `src` เพิ่ม ให้บันทึก prediction ตามรูปแบบใน [คู่มือ submissions](submissions/README.md) และทำตามข้อกำหนดของแต่ละ Task โดยเฉพาะการใช้ Test เฉพาะตอนทำนายผล
 
 ## Task 3: Monthly Spending Prediction
 
@@ -43,12 +39,9 @@ New-Item -ItemType Directory -Force src/task1,src/task2,src/task3,src/task4,src/
 
 ## Task 4: Game Title Detection
 
-- Notebook: [notebooks/task4/task4_game_title_detection.ipynb](notebooks/task4/task4_game_title_detection.ipynb)
-- วิธีติดตั้ง รัน และตำแหน่งไฟล์: [notebooks/task4/README.md](notebooks/task4/README.md)
+- Notebook หลักสำหรับ Kaggle/GPU: [notebooks/task4/task4.ipynb](notebooks/task4/task4.ipynb)
+- วิธีใช้และไฟล์ที่ต้องแนบ: [notebooks/task4/README.md](notebooks/task4/README.md)
 - เอกสารข้อมูลต้นฉบับ: [data/task4/README.md](data/task4/README.md), [datacard.txt](data/task4/datacard.txt)
-- ติดตั้ง local: `./scripts/setup_task4.ps1` แล้วเลือก kernel `.venv-task4/Scripts/python.exe`
-- เก็บ `KAGGLE_API_TOKEN` ใน `.env` ที่ repository root ตาม `.env.example`
-- คำตอบส่งทีม: `submissions/predictions/task4.csv` ตาม schema ของตัวรวม submission
-
-- Dependencies Task 4: [notebooks/task4/requirements.txt](notebooks/task4/requirements.txt)
+- Notebook สร้าง `task4.csv` ใน `/kaggle/working`; สำหรับ CI ให้นำผลที่ตรวจแล้วไปไว้ที่ `submissions/predictions/task4.csv`
+- Dependencies: [notebooks/task4/requirements.txt](notebooks/task4/requirements.txt)
 - การแก้ test.csv ล่าสุด: [doc/TASK4_TEST_UPDATE_20261112.md](doc/TASK4_TEST_UPDATE_20261112.md)

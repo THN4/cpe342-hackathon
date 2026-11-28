@@ -33,3 +33,7 @@ catboost_info/
 
 # Reproducible Task 5 threshold experiment outputs
 submissions/predictions/experiments/
+# Local-only comparison archives and report artifacts; do not push to the project branch.
+/outputs/
+/submissions/ci_archive_rounds/
+/CPE342_Task_Notebooks_for_Report_2026-11-25.zip
