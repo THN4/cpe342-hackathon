@@ -14,6 +14,4 @@ README ใน Task 1–3 อธิบายวิธีรัน input/output �
 
 Task 1–3 สร้าง CSV ราย Task ที่ `submissions/predictions/taskN.csv` ต้องนำไปประกอบเป็น submission รวมผ่านขั้นตอนของทีมก่อนส่ง Kaggle
 
-ไฟล์ ALL, Notebook รุ่นเก่า และไฟล์ทดลองที่ไม่ถูกเรียกใช้ ย้ายออกจากโฟลเดอร์นี้ไปไว้ที่ `outputs/notebook_cleanup_20261127/notebooks/` ซึ่งถูก Git ignore ส่วนหลักฐานการรันตรง #33 อยู่ใน `outputs/round33_recovery/`
-
 Task 1 กับ Task 3 ใช้ไลบรารีคนละรุ่นในการตรวจยืนยัน ให้แยก environment เมื่อจำเป็นต้องทำซ้ำผลครบทุกแถว
